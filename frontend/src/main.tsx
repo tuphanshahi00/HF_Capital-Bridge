@@ -1,0 +1,22 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/montserrat/wght.css";
+import "@fontsource/noto-sans-devanagari/devanagari-400.css";
+import "@fontsource/noto-sans-devanagari/devanagari-600.css";
+import "@fontsource/noto-sans-devanagari/devanagari-700.css";
+import "./styles/base.css";
+import "./styles/shell.css";
+import "./styles/pages.css";
+import "./styles/studio.css";
+import "./styles/motion.css";
+import "./styles/app.css";
+import "./styles/hero.css";
+import "./styles/footer.css";
+import "./styles/tw.css";
+import "./styles/dash.css";
+import "./styles/theme.css";
+import "./styles/parallax.css";
+import { App } from "./App";
+
+createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
