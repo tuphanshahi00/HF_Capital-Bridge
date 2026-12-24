@@ -1,0 +1,21 @@
+.to-top { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 9999px; border: 1px solid rgba(255,255,255,.22); color: #ffffff; font-size: 11px; font-weight: 600; transition: .2s } .to-top:hover { background: var(--accent-sage); border-color: var(--accent-sage); transform: translateY(-2px) }
+.ft { position: relative; background: #233022; color: #c6cdc8; margin-top: 79px; overflow: visible; display: flow-root }
+.ft-cta { position: relative; z-index: 2; margin-top: -64px; display: flex; align-items: center; justify-content: space-between; gap: 21px; flex-wrap: wrap; padding: clamp(21px, 3.5vw, 35px) clamp(21px, 4vw, 42px); border-radius: 20px; color: #ffffff; background: #1e4d3b; box-shadow: var(--shadow-flat); overflow: hidden }
+.ft-cta::after { content: ""; position: absolute; right: -60px; top: -90px; width: 245px; height: 245px; border-radius: 50%; background: none; animation: aurora 9s ease-in-out infinite alternate; pointer-events: none }
+.ft-cta > * { position: relative; z-index: 1 } .ft-cta h2 { color: #ffffff; font-size: clamp(19px, 2.6vw, 28px) } .ft-cta p { color: #dbebe2; margin: 5px 0 0; max-width: 52ch }
+.ft-main { display: grid; grid-template-columns: 1.7fr repeat(4, 1fr); gap: 32px; padding-block: 49px 24px }
+.ft-brand { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; max-width: 280px } .ft-brand p { margin: 0; color: #a1ada4; font-size: 12px; line-height: 1.6 }
+.ft-tag { font-family: var(--font-display); font-weight: 700; letter-spacing: .18em; font-size: 11px; text-transform: uppercase; color: #9CC7B1; padding: 5px 10px; border: 1px solid rgba(156,199,177,.35); border-radius: 9999px }
+.ft-col h4 { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #ffffff; margin: 0 0 12px }
+.ft-col a { display: block; padding: 4.5px 0; color: #c6cdc8; font-size: 12px; transition: color .2s, transform .2s } .ft-col a:hover { color: #9CC7B1; transform: translateX(3.5px) }
+.ft-ridge { display: block; width: 100%; height: 61px; opacity: .9 }
+.ft-bottom { display: flex; align-items: center; gap: 10px 24px; flex-wrap: wrap; padding-block: 16px; font-size: 11px; color: #a1ada4; border-top: 1px solid rgba(255,255,255,.08) }
+.ft-note { margin-left: auto }
+.ft .to-top { padding: 0; width: 33px; height: 33px; justify-content: center }
+.ft-word { font-family: var(--font-display); font-weight: 800; font-size: clamp(38px, 11.5vw, 149px); line-height: .78; letter-spacing: .04em; text-align: center; white-space: nowrap; color: transparent; background: linear-gradient(180deg, rgba(156,199,177,.34), rgba(156,199,177,.04)); -webkit-background-clip: text; background-clip: text; height: .56em; overflow: hidden; margin-top: 7px; user-select: none }
+.ft-ck { color: inherit; opacity: .8; text-decoration: underline; text-underline-offset: 2.5px; font: inherit; } .ft-ck:hover { opacity: 1; }
+@media (max-width: 960px) { .ft-main { grid-template-columns: 1fr 1fr } .ft-brand { grid-column: 1 / -1; max-width: none } .dv-in { grid-template-columns: 1fr } .ft-note { margin-left: 0 } }
+@media (max-width: 560px) { .ft-cta { margin-top: -48px } .ft-ridge { height: 44px } }
+.ft .logo img.logo-full { height: 46px; }
+@media (max-width: 960px) { .ft-main { grid-template-columns: 1fr 1fr } .ft-brand { grid-column: 1 / -1; max-width: none } .ft-note { margin-left: 0 } }
+@media (max-width: 560px) { .ft-cta { margin-top: -48px } .ft-ridge { height: 44px } }

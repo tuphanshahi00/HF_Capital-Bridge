@@ -1,0 +1,66 @@
+/* Dashboard surface tokens and restyle of the shared legacy classes inside .cbd. */
+.cbd {
+  --canvas: var(--bg-canvas); --card: var(--bg-surface); --ink: var(--text-primary); --mute: var(--text-secondary); --forest: var(--accent-forest); --sage: var(--accent-sage); --mint: var(--accent-mint-soft); --charcoal: var(--accent-ink-pill);
+  min-height: 100vh; background: var(--bg-canvas); padding: 12px; font-variant-numeric: tabular-nums; font-family: var(--font-body); color: var(--text-primary);
+}
+.cbd .skip { position: fixed; left: 14px; top: -60px; z-index: 300; background: var(--charcoal); color: #fff; padding: 9px 14px; border-radius: 99px; font-weight: 600; transition: top .2s; }
+.cbd .skip:focus { top: 14px; }
+.cbd *:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+.cbd .avatar { border-radius: 50% !important; background: var(--forest); color: #fff; }
+.cbd .app-main { max-width: 1280px; width: 100%; }
+.cbd .app-main:focus { outline: none; }
+
+/* legacy blocks used by the other tabs: flat white surfaces, hairline borders, no shadows */
+.cbd .panel, .cbd .table-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: none; backdrop-filter: none; }
+.cbd .panel { padding: 20px; }
+.cbd .panel.empty { text-align: center; padding: 36px 20px; }
+.cbd .panel .h3, .cbd .h3 { color: var(--ink); font: 700 16px var(--font-display); }
+.cbd .muted, .cbd small.muted { color: var(--mute); }
+.cbd .stack { display: grid; gap: 14px; }
+.cbd .table-card { overflow-x: auto; }
+.cbd .table-card table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cbd .table-card th { background: transparent; color: var(--mute); font: 600 12px var(--font-body); text-transform: none; letter-spacing: 0; text-align: left; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.cbd .table-card td { padding: 14px 18px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--ink); }
+.cbd .table-card tr:last-child td { border-bottom: 0; }
+.cbd .table-card tbody tr:hover td { background: var(--bg-surface-muted); }
+.cbd .badge { border-radius: 99px; padding: 3px 10px; font: 600 12px var(--font-body); text-transform: capitalize; }
+.cbd .badge.ok { background: var(--mint); color: var(--forest); } .cbd .badge.info { background: #EEF0EE; color: #3B413E; } .cbd .badge.muted { background: var(--canvas); color: var(--mute); }
+.cbd .badge.warn { background: var(--accent-amber-soft); color: #8A5A00; } .cbd .badge.bad { background: var(--accent-danger-soft); color: var(--accent-danger); }
+.cbd .notice { background: #fff; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); margin-bottom: 14px; }
+.cbd .notice.err { background: var(--accent-danger-soft); border-color: #EFC9C3; color: var(--accent-danger); } .cbd .notice.warn-note { background: var(--accent-amber-soft); border-color: #EBD7A6; color: #6B4600; }
+.cbd .list-row { border-color: var(--line); } .cbd .list-row.unread { border-left-color: var(--sage); }
+.cbd .link-arrow { color: var(--forest); font-weight: 600; }
+.cbd .btn { border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink); box-shadow: none; }
+.cbd .btn:hover { background: var(--canvas); transform: translateY(-1px); }
+.cbd .btn.btn-primary { background: var(--forest); border-color: var(--forest); color: #fff; } .cbd .btn.btn-primary:hover { background: var(--sage); }
+.cbd .seg { background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 3px; } .cbd .seg button { border-radius: 99px; } .cbd .seg button.on { background: var(--charcoal); color: #fff; }
+.cbd .plain-input, .cbd select.plain-input { border-radius: 99px; border: 1px solid var(--line); background: #fff; height: 40px; padding: 0 14px; }
+.cbd .skeleton { border-radius: 20px; }
+.cbd .account-menu { border-radius: 18px; border: 1px solid var(--line); box-shadow: var(--shadow-popover); top: calc(100% + 8px); right: 0; z-index: 60; }
+.cbd .account-menu a:hover, .cbd .account-menu button:hover { background: var(--canvas); }
+
+/* settings screens */
+.cbd .set-side a.on, .cbd .set-tabs .on { background: var(--charcoal); color: #fff; }
+
+@media (max-width: 639px) { .cbd { padding: 0; } }
+
+/* settings */
+.cbd .set-tabs { background: #fff; border: 1px solid var(--line); border-radius: 99px; box-shadow: none; }
+.cbd .set-tabs a { border-radius: 99px; color: var(--mute); } .cbd .set-tabs a.on { color: #fff; }
+.cbd .set-pill { border-radius: 99px; background: var(--charcoal) !important; box-shadow: none !important; }
+.cbd .set-card, .cbd .set-strength, .cbd .set-device { background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: none; backdrop-filter: none; }
+.cbd .set-card header h3 { color: var(--ink); }
+.cbd .set-preview { background: var(--forest); background-image: none; border-radius: 20px; box-shadow: none; }
+.cbd .set-strength b, .cbd .set-strength span { color: var(--ink); }
+.cbd .set-strength i, .cbd .set-strength .bar i { background: var(--sage); }
+.cbd .field input, .cbd .field textarea, .cbd .field select { border-radius: 14px; border-color: var(--line); background: #fff; }
+.cbd .field input:focus, .cbd .field textarea:focus { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(46,111,82,.15); }
+.cbd .btn-sm { border-radius: 99px; }
+.cbd .btn.btn-danger { border-color: #EFC9C3; color: var(--accent-danger); background: #fff; } .cbd .btn.btn-danger:hover { background: var(--accent-danger-soft); }
+.cbd .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+.cbd a.link-arrow:hover, .cbd .account-menu a:hover { color: var(--forest); }
+.cbd .meter { background: var(--canvas); } .cbd .meter i { background: var(--sage) !important; } .cbd .set-preview .avatar { background: var(--sage); }
+.cbd [class*="av-drop"], .cbd .set-drop { background: var(--canvas); border-color: #CFD4CF; } .cbd .set-drop b, .cbd .set-card b { color: var(--ink); }
+/* Tailwind preflight is off, so form controls keep the UA "inset" border style */
+.cbd input:not([type=checkbox]):not([type=radio]), .cbd textarea, .cbd select { border-style: solid; }
+.cbd :where([class~="border"], [class*=" border-t"], [class*=" border-b"], [class*=" border-l"], [class*=" border-r"], [class*="divide-"] > *) { border-style: solid; border-width: 0; }
