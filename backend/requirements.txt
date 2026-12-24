@@ -1,0 +1,23 @@
+# Framework versions confirmed against current upstream compatibility notes.
+Django==6.1.4
+djangorestframework==3.18.3
+
+# PostgreSQL / Neon support
+psycopg[binary]>=3.2.10,<4.0
+dj-database-url>=2.3,<4.0
+
+# Configuration and password hashing
+python-dotenv>=1.0,<2.0
+argon2-cffi>=23.1,<26.0
+
+# Production WSGI server (not used by local runserver)
+gunicorn>=23.0,<24.0
+
+# Shared production cache used for distributed API throttling
+redis>=5.0,<7.0
+
+# Explicit-origin browser SPA access with cookie credentials
+django-cors-headers>=4.7,<5.0
+
+# Field-level encryption for private reward shipping addresses and survey responses
+cryptography>=44.0,<47.0
