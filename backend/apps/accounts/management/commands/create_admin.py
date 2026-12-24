@@ -51,4 +51,8 @@ class Command(BaseCommand):
             f"{'Created' if created else 'Promoted'} administrator {email}"
             f"{' and granted the Administrator role' if new_grant else ' (Administrator role already active)'}."
         ))
+<<<<<<< HEAD
         self.stdout.write("Sign in at /login, then open /admin.")
+=======
+        self.stdout.write("Sign in at /login, then open /admin.") 
+>>>>>>> 822b576c2a02a0623de01d13a8c10d94488a71b2
