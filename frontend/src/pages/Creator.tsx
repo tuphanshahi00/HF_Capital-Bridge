@@ -44,9 +44,9 @@ function Dashboard() {
         {data?.length === 0 && <div className="panel empty"><h3 className="h3">You haven't started a project yet</h3><p className="muted">Drafts are private until you submit them for review.</p><Link to="/creator/new" className="btn btn-primary">Start your first project</Link></div>}
         {data?.map((c, i) => (
           <Reveal key={c.id} delay={i * 0.03} className="panel row">
-            <div><Link to={`/creator/${c.slug}`} className="link-arrow"><b>{c.title}</b></Link><p className="mono muted">{c.category || "uncategorised"} · goal {npr(c.goal_amount)}</p></div>
+            <div><Link to={`/creator/projects/${c.slug}`} className="link-arrow"><b>{c.title}</b></Link><p className="mono muted">{c.category || "uncategorised"} · goal {npr(c.goal_amount)}</p></div>
             <span className={`badge ${statusTone(c.status)}`}>{c.status.replace(/_/g, " ")}</span>
-            <Link to={`/creator/${c.slug}`} className="btn btn-sm">Open</Link>
+            <Link to={`/creator/projects/${c.slug}`} className="btn btn-sm">Open</Link>
           </Reveal>
         ))}
       </section>
@@ -65,7 +65,7 @@ function NewCampaign() {
     const slug = `${slugify(f.title) || "campaign"}-${Math.random().toString(36).slice(2, 7)}`;
     try {
       const c = await post<Campaign>("/campaigns/", { ...f, slug, campaign_model: "donation", currency: "NPR" });
-      navigate(`/creator/${c.slug}`);
+      navigate(`/creator/projects/${c.slug}`);
     } catch (e) {
       if (e instanceof ApiError && e.fields.slug && attempt < 2) return create(attempt + 1);
       if (e instanceof ApiError) { setErr(e.fields); toast(e.message, "err"); } else toast((e as Error).message, "err");
@@ -169,7 +169,7 @@ function Editor({ slug }: { slug: string }) {
   return (
     <main className="page-top space editor">
       <header className="container page-head">
-        <Link to="/creator" className="link-arrow">← All projects</Link>
+        <Link to="/creator/projects" className="link-arrow">← All projects</Link>
         <h1 className="h1">{data.title || "Untitled project"}</h1>
         <div className="row-inline"><span className={`badge ${statusTone(data.status)}`}>{data.status.replace(/_/g, " ")}</span>{["published", "active"].includes(data.status) && <Link to={`/campaign/${data.slug}`} className="link-arrow">View public page</Link>}</div>
       </header>

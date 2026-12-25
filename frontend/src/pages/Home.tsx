@@ -155,7 +155,7 @@ function Walk() {
             <h2>Every big project begins with one step.</h2>
             <p>Draft your plan in the dashboard, add rewards and a budget, and send it to a reviewer when you are ready.</p>
             <div className="walk-actions">
-              <Link to={user ? "/dashboard/ideas/new" : "/register"} className="btn btn-lg btn-light">Start a project <ArrowRight size={15} /></Link>
+              <Link to={user ? "/creator/new" : "/register"} className="btn btn-lg btn-light">Start a project <ArrowRight size={15} /></Link>
               <Link to="/how-it-works" className="btn btn-lg btn-ghost-light">How it works</Link>
             </div>
           </Reveal>

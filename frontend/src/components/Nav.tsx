@@ -85,7 +85,7 @@ export function Nav({ path }: { path: string }) {
           </form>
           <div className="nav-actions">
             <LangSwitch />
-            <Link to={user ? "/dashboard/ideas/new" : "/register"} className="btn btn-sm nav-login">Start a project</Link>
+            <Link to={user ? "/creator/new" : "/register"} className="btn btn-sm nav-login">Start a project</Link>
             {user ? (
               <div className="account" ref={menuRef}>
                 <button className="account-btn" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-haspopup="menu">
@@ -97,7 +97,8 @@ export function Nav({ path }: { path: string }) {
                     <motion.div className="account-menu" role="menu" initial={{ opacity: 0, y: -10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.97 }} transition={{ duration: 0.2 }}>
                       <div className="account-id"><b>{user.display_name || "Member"}</b><small>{user.email}</small></div>
                       <Link to="/dashboard" role="menuitem"><LayoutDashboard size={14} /> Dashboard</Link>
-                      <Link to="/dashboard/ideas" role="menuitem"><PenLine size={14} /> My projects</Link>
+                      <Link to="/creator" role="menuitem"><PenLine size={14} /> Creator workspace</Link>
+                      <Link to="/creator/projects" role="menuitem"><PenLine size={14} /> My projects</Link>
                       <Link to="/backer/notifications" role="menuitem"><Bell size={14} /> Notifications</Link>
                       {isStaff && <Link to="/admin" role="menuitem"><Shield size={14} /> Admin panel</Link>}{isStaff && <Link to="/studio" role="menuitem"><PenLine size={14} /> Content studio</Link>}
                       <Link to="/account" role="menuitem"><Settings size={14} /> Account</Link>
@@ -135,7 +136,7 @@ export function Nav({ path }: { path: string }) {
             <form className="mobile-search" onSubmit={(e) => { e.preventDefault(); navigate(`/discover${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`); setOpen(false); }}><Search size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" aria-label="Search projects" /></form>
             <div className="mobile-lang"><LangSwitch /></div>
             <nav>
-              {[{ to: "/", label: "Home" }, ...LINKS, { to: user ? "/dashboard/ideas/new" : "/register", label: "Start a project" }, user ? { to: "/dashboard", label: "Dashboard" } : { to: "/login", label: "Sign in" }].map((l, i) => (
+              {[{ to: "/", label: "Home" }, ...LINKS, { to: user ? "/creator/new" : "/register", label: "Start a project" }, user ? { to: "/dashboard", label: "Dashboard" } : { to: "/login", label: "Sign in" }].map((l, i) => (
                 <motion.div key={l.to} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 + i * 0.05 }}>
                   <Link to={l.to} className="mobile-link"><span className="mono">0{i + 1}</span>{l.label}</Link>
                 </motion.div>

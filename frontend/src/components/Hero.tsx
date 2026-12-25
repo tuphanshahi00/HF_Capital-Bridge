@@ -42,7 +42,7 @@ export function Hero() {
             <button className="btn btn-primary" type="submit">{t.search}</button>
           </motion.form>
           <motion.div className="hh-actions" {...up(0.3)}>
-            <Link to={user ? "/dashboard/ideas/new" : "/register"} className="btn btn-primary btn-lg">{t.start} <ArrowRight size={15} /></Link>
+            <Link to={user ? "/creator/new" : "/register"} className="btn btn-primary btn-lg">{t.start} <ArrowRight size={15} /></Link>
             <Link to="/discover" className="btn btn-lg">{t.browse}</Link>
           </motion.div>
         </motion.div>

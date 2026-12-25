@@ -29,7 +29,7 @@ function VerifiedOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-export function NewProject() {
+export function NewProject({ basePath = "/dashboard/ideas" }: { basePath?: string }) {
   const toast = useToast();
   const [f, setF] = useState({ title: "", short_description: "", story: "", category: "community", beneficiary_name: "", goal_amount: "", campaign_model: "donation" });
   const [err, setErr] = useState<Record<string, string>>({});
@@ -40,7 +40,7 @@ export function NewProject() {
     const slug = `${slugify(f.title) || "project"}-${Math.random().toString(36).slice(2, 7)}`;
     try {
       const c = await post<Campaign>("/campaigns/", { ...f, slug, currency: "NPR" });
-      navigate(`/dashboard/ideas/${c.slug}`);
+      navigate(`${basePath}/${c.slug}`);
     } catch (e) {
       if (e instanceof ApiError && e.fields.slug && attempt < 2) return create(attempt + 1);
       if (e instanceof ApiError) { setErr(e.fields); toast(e.message, "err"); } else toast((e as Error).message, "err");
@@ -73,7 +73,7 @@ export function NewProject() {
           <CardHead title="Your story" hint="Plain text. Blank lines make paragraphs. You can refine it later." />
           <textarea className={`${areaCls} min-h-[180px]`} value={f.story} onChange={set("story")} required placeholder="What are you doing, why does it matter, and how will the money be used?" />{err.story && <small className="text-xs text-[var(--accent-danger)]">{err.story}</small>}
         </Card>
-        <div className="flex flex-wrap items-center gap-3"><button className={primary} disabled={busy || !f.title || !f.goal_amount || !f.story || !f.short_description || !f.beneficiary_name}>{busy ? "Creating…" : "Create draft"}</button><Link to="/dashboard/ideas" className={ghost}>Cancel</Link><small className="text-xs text-mute">Drafts are private until you submit them and a reviewer approves.</small></div>
+        <div className="flex flex-wrap items-center gap-3"><button className={primary} disabled={busy || !f.title || !f.goal_amount || !f.story || !f.short_description || !f.beneficiary_name}>{busy ? "Creating…" : "Create draft"}</button><Link to={basePath} className={ghost}>Cancel</Link><small className="text-xs text-mute">Drafts are private until you submit them and a reviewer approves.</small></div>
       </form>
     </VerifiedOnly>
   );
@@ -106,7 +106,7 @@ type Evidence = { id: string; evidence_type: string; original_filename: string; 
 type StepKey = "basics" | "story" | "rewards" | "plan" | "media" | "evidence" | "updates" | "submit";
 const STEP_META: Record<StepKey, [string, LucideIcon]> = { basics: ["Basics", PenLine], story: ["Story", BookOpen], rewards: ["Rewards", Gift], plan: ["Plan", ListChecks], media: ["Media", ImagePlus], evidence: ["Evidence", FileUp], updates: ["Updates", Megaphone], submit: ["Submit", Send] };
 
-export function ProjectEditor({ slug, onTitle }: { slug: string; onTitle?: (t: string, status: string) => void }) {
+export function ProjectEditor({ slug, basePath = "/dashboard/ideas", onTitle }: { slug: string; basePath?: string; onTitle?: (t: string, status: string) => void }) {
   const toast = useToast();
   const { data, loading, error, reload, setData } = useLoad(() => get<Campaign & { beneficiary_relationship?: string; beneficiary_consent?: boolean }>(`/campaigns/${slug}/studio/`), [slug]);
   const evidence = useLoad(async () => { const r = await get<Evidence[] | { results: Evidence[] }>(`/campaigns/${slug}/evidence/`); return Array.isArray(r) ? r : r.results || []; }, [slug]);
@@ -120,6 +120,7 @@ export function ProjectEditor({ slug, onTitle }: { slug: string; onTitle?: (t: s
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [upd, setUpd] = useState({ title: "", body: "", pub: false });
 
   useEffect(() => {
@@ -135,7 +136,7 @@ export function ProjectEditor({ slug, onTitle }: { slug: string; onTitle?: (t: s
   }, [data]);
 
   if (loading) return <div className="skeleton" style={{ height: 360 }} />;
-  if (error || !data) return <Card><h3 className="m-0 text-base font-bold">Can't open this project</h3><p className="mb-3 mt-1 text-sm text-mute">{error?.message}</p><Link to="/dashboard/ideas" className={ghost}>Back to my projects</Link></Card>;
+  if (error || !data) return <Card><h3 className="m-0 text-base font-bold">Can't open this project</h3><p className="mb-3 mt-1 text-sm text-mute">{error?.message}</p><Link to={basePath} className={ghost}>Back to my projects</Link></Card>;
 
   const locked = LOCKED.includes(data.status);
   const isReward = String(f.campaign_model) === "reward";
@@ -164,6 +165,15 @@ export function ProjectEditor({ slug, onTitle }: { slug: string; onTitle?: (t: s
       if (e instanceof ApiError) { const sr = (e.data as { submission_requirements?: Record<string, string> })?.submission_requirements; if (sr) setMissing(sr); toast(sr ? "A few things are still missing." : e.message, "err"); }
     } finally { setBusy(false); }
   };
+  const publishProject = async () => {
+    setPublishing(true);
+    try {
+      await post(`/campaigns/${slug}/publish/`, {});
+      toast("Project published. Payments remain disabled.", "ok");
+      reload();
+    } catch (e) { toast((e as Error).message, "err"); }
+    finally { setPublishing(false); }
+  };
   const postUpdate = async () => {
     setBusy(true);
     try { await post(`/campaigns/${slug}/updates/`, { title: upd.title, body: upd.body, publish_publicly: upd.pub && PUBLIC.includes(data.status) }); setUpd({ title: "", body: "", pub: false }); toast("Update saved.", "ok"); updates.reload(); }
@@ -180,6 +190,7 @@ export function ProjectEditor({ slug, onTitle }: { slug: string; onTitle?: (t: s
         <span className="text-sm text-mute tabular-nums">{done} of {checks.length} ready for review</span>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--accent-mint-soft)]" role="progressbar" aria-label="Readiness" aria-valuemin={0} aria-valuemax={checks.length} aria-valuenow={done}><motion.div className="h-full rounded-full bg-forest" initial={false} animate={{ width: `${(done / checks.length) * 100}%` }} transition={{ duration: 0.5, ease: EASE }} /></div>
         {PUBLIC.includes(data.status) && <Link to={`/campaign/${data.slug}`} className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-forest"><Eye size={14} /> View public page</Link>}
+        {data.status === "approved" && <div className="w-full rounded-2xl border border-line bg-[var(--accent-mint-soft)] p-4"><b className="block text-sm text-ink">Your project has been approved.</b><p className="mb-3 mt-1 text-sm text-mute">Publishing requires finalized creator identity verification and a cover image. Payment collection remains disabled.</p><button type="button" className={primary} disabled={publishing} onClick={publishProject}>{publishing ? "Publishing…" : "Publish project"}</button></div>}
       </div>
       <nav className="flex gap-1 overflow-x-auto rounded-full border border-line bg-white p-1" aria-label="Project steps">
         {steps.map((s) => { const [name, Icon] = STEP_META[s], on = step === s; return (

@@ -123,5 +123,5 @@ export const MEMBER_STEPS: TourStep[] = [
   { id: "discover", target: "discover", placement: "right", icon: <Compass size={16} />, title: "Find projects to follow", body: <p>Browse projects by category. Follow the ones you like to get updates from their creators here and in your notifications.</p> },
   { id: "bell", target: "bell", placement: "bottom", icon: <Bell size={16} />, title: "Notifications", body: <p>Updates from projects you follow and decisions about your own projects show up here. The number is how many you haven't read yet.</p> },
   { id: "profile", target: "profile", placement: "bottom", icon: <UserRound size={16} />, title: "Your profile menu", body: <p>Open your account settings, change your password, see signed-in devices, replay this tour or sign out.</p> },
-  { id: "done", icon: <Rocket size={16} />, title: "You're all set", body: <p>That's everything you need to get going. Ready to share your first idea?</p>, cta: { label: "Start my first project", to: "/dashboard/ideas/new" } },
+  { id: "done", icon: <Rocket size={16} />, title: "You're all set", body: <p>That's everything you need to get going. Ready to share your first idea?</p>, cta: { label: "Start my first project", to: "/creator/new" } },
 ];

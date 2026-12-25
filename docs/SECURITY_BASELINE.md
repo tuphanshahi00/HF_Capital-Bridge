@@ -7,7 +7,8 @@ This document records the security controls visible in the repository. It is not
 - Root `.env` and `.env.*` files are ignored by Git, while `.env.example` is explicitly allowed.
 - Production settings require `DJANGO_ENV=production`, `DEBUG=False`, explicit `ALLOWED_HOSTS`, PostgreSQL `DATABASE_URL`, HTTPS redirect, and non-zero HSTS.
 - Session and CSRF cookies are HTTP-only and use `SameSite=Lax`; secure flags are enabled in production.
-- `X-Content-Type-Options: nosniff`, a restrictive referrer policy, and `X-Frame-Options: DENY` are configured.
+- `X-Content-Type-Options: nosniff`, a restrictive referrer policy, `Cross-Origin-Opener-Policy: same-origin`, and `X-Frame-Options: DENY` are configured.
+- `/health/ready` checks both database and cache reachability and returns HTTP 503 when either dependency is unavailable; `/health/live` is independent of external dependencies.
 - KYC/organization/campaign evidence download views require authentication and apply ownership or reviewer checks before returning files.
 - Campaign evidence responses use private/no-store cache headers and attachment disposition.
 - Public CMS assets and public avatars are served through explicit views rather than by exposing the private evidence directory.
@@ -29,4 +30,4 @@ The source has public file views for published campaign media, CMS media, and av
 
 ## Not yet verified
 
-Django runtime checks and application tests have not been executed in this audit environment. Configuration inspection alone does not prove that deployment storage, reverse-proxy rules, database permissions, or runtime authorization are correct.
+The user confirmed the Stage 7 targeted backend suite passed (120 tests). Stage 8 health endpoint tests, the complete Django suite, Docker build, and production deployment checks still need execution. Configuration inspection alone does not prove that deployment storage, reverse-proxy rules, database permissions, or runtime authorization are correct.

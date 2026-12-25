@@ -22,7 +22,7 @@ export default function HowItWorks() {
         <ol className="timeline-steps">{STEPS.map((s, i) => <li key={s.t} className="panel"><span className="step-icon">{s.icon}</span><div><span className="step-n">Step {i + 1}</span><h3 className="h3">{s.t}</h3><p className="muted">{s.d}</p></div></li>)}</ol>
       </section>
       <section className="container section two-col">
-        <div className="panel aud"><h2 className="h2">For creators</h2><ul className="ticks"><li>Free to draft and submit</li><li>Review feedback in plain language</li><li>Post public updates for your followers</li><li>Manage reward orders in one place</li></ul><Link to="/dashboard/ideas/new" className="btn btn-primary">Start a project</Link></div>
+        <div className="panel aud"><h2 className="h2">For creators</h2><ul className="ticks"><li>Free to draft and submit</li><li>Review feedback in plain language</li><li>Post public updates for your followers</li><li>Manage reward orders in one place</li></ul><Link to="/creator/new" className="btn btn-primary">Start a project</Link></div>
         <div className="panel aud"><h2 className="h2">For backers</h2><ul className="ticks"><li>See the budget and milestones first</li><li>Follow projects and get notified</li><li>Ask the creator questions in public</li><li>Track pre-orders from your dashboard</li></ul><Link to="/discover" className="btn">Browse projects</Link></div>
       </section>
       <section className="container section narrow">

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, ChevronDown, Compass, ExternalLink, HelpCircle, LogOut, Menu, Plus, Search, Settings, Shield, Wallet, Lightbulb, X, type LucideIcon } from "lucide-react";
+import { Bell, ChevronDown, Compass, ExternalLink, HelpCircle, LogOut, Menu, Plus, Search, Settings, Shield, Wallet, Lightbulb, LayoutDashboard, X, type LucideIcon } from "lucide-react";
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { get } from "../lib/api";
 import { navigate, useRoute, Link } from "../lib/router";
@@ -15,7 +15,7 @@ const TourCtx = createContext<{ start: () => void }>({ start() {} });
 export const useTourControl = () => useContext(TourCtx);
 
 type Props = {
-  area: "member" | "investor" | "admin" | "account";
+  area: "member" | "creator" | "investor" | "admin" | "account";
   title: string; nav: ShellNav; current: string; base: string; subtitle?: string;
   /** Large heading in the header (defaults to the current section's name). */
   heading?: string; /** Small text on the right of the heading, such as a count. */ meta?: ReactNode;
@@ -39,7 +39,7 @@ function RailItem({ to, label, Icon, on, id, badge, tour }: { to: string; label:
 
 export function AppShell({ area, title, nav, current, base, subtitle, heading, meta, actions, children, tour, hold }: Props) {
   const { user, logout, isStaff } = useSession();
-  const homePath = area === "admin" ? "/admin" : area === "investor" ? "/investor" : "/dashboard";
+  const homePath = area === "admin" ? "/admin" : area === "investor" ? "/investor" : area === "creator" ? "/creator" : "/dashboard";
   const { path } = useRoute();
   const toast = useToast();
   const [drawer, setDrawer] = useState(false);
@@ -142,7 +142,7 @@ export function AppShell({ area, title, nav, current, base, subtitle, heading, m
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search anything" aria-label="Search projects" className="h-full min-w-0 flex-1 border-0 bg-transparent text-sm text-ink outline-none placeholder:text-mute" style={{ boxShadow: "none" }} />
                   <button type="submit" aria-label="Search" className="grid h-9 w-9 place-items-center rounded-full bg-charcoal text-white"><Search size={15} /></button>
                 </form>
-                {area === "member" && <Link to="/dashboard/ideas/new" data-tour="start" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-4 text-sm font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"><Plus size={15} /><span className="hidden sm:inline">Start a project</span></Link>}
+                {(area === "member" || area === "creator") && <Link to="/creator/new" data-tour="start" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-4 text-sm font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"><Plus size={15} /><span className="hidden sm:inline">Start a project</span></Link>}
                 <Link to={`${homePath}/notifications`} data-tour="bell" aria-label={`Notifications${badge ? `, ${badge} unread` : ""}`} className={`relative h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink ${area === "admin" ? "hidden" : "grid"}`}>
                   <Bell size={17} />{badge > 0 && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-sage ring-2 ring-white" />}
                 </Link>
@@ -155,7 +155,9 @@ export function AppShell({ area, title, nav, current, base, subtitle, heading, m
                         <Link to={`${homePath}/settings`} role="menuitem"><Settings size={14} /> Settings</Link>
                         <Link to="/discover" role="menuitem"><Compass size={14} /> Browse projects</Link>
                         {area === "member" && <Link to="/investor" role="menuitem"><Wallet size={14} /> Investor panel</Link>}
-                        {area === "investor" && <Link to="/dashboard" role="menuitem"><Lightbulb size={14} /> Creator dashboard</Link>}
+                        {(area === "member" || area === "investor") && <Link to="/creator" role="menuitem"><Lightbulb size={14} /> Creator workspace</Link>}
+                        {area === "creator" && <Link to="/investor" role="menuitem"><Wallet size={14} /> Investor panel</Link>}
+                        {area === "creator" && <Link to="/dashboard" role="menuitem"><LayoutDashboard size={14} /> Personal dashboard</Link>}
                         {isStaff && <Link to="/admin" role="menuitem"><Shield size={14} /> Admin panel</Link>}
                         {area === "member" && <button role="menuitem" onClick={startTour}><HelpCircle size={14} /> Take the tour</button>}
                         <button role="menuitem" onClick={async () => { setMenu(false); await logout(); navigate("/"); }}><LogOut size={14} /> Sign out</button>

@@ -54,7 +54,7 @@ export function newBlock(type: string): Block {
     case "stats": return { id, type, heading: "By the numbers", items: [{ label: "Projects", value: "0" }, { label: "Districts", value: "0" }] };
     case "features": return { id, type, heading: "What makes it different", items: [{ title: "Verified", text: "Every project is reviewed before it goes live.", icon: "shield" }] };
     case "quote": return { id, type, text: "A short quote that says it better than we can.", author: "Name", role: "Role" };
-    case "cta": return { id, type, title: "Ready to begin?", text: "Tell us about your idea.", label: "Start a campaign", href: "/dashboard/ideas/new" };
+    case "cta": return { id, type, title: "Ready to begin?", text: "Tell us about your idea.", label: "Start a campaign", href: "/creator/new" };
     case "faq": return { id, type, heading: "Questions", items: [{ q: "A question?", a: "A clear answer." }] };
     default: return { id, type: "image", media_id: "", caption: "" };
   }

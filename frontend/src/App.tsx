@@ -22,6 +22,7 @@ const CmsPage = lazy(() => import("./pages/CmsPage"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Investor = lazy(() => import("./pages/Investor"));
+const CreatorPanel = lazy(() => import("./pages/CreatorPanel"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Developer = lazy(() => import("./pages/Developer"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -56,10 +57,10 @@ function PageView({ route }: { route: Route }) {
     case "auth": return <Auth mode={p1 as never} query={route.query} />;
     case "account": return <Redirect to={`/dashboard/settings/${p1 === "sessions" ? "devices" : p1 || "profile"}`} />;
     case "backer": return <Redirect to={`/dashboard/${p1 === "contributions" ? "backing" : p1 || "overview"}`} />;
-    case "investor": return <Investor tab={p1} />;
+    case "investor": return <Investor tab={p1} sub={p2} />;
     case "dashboard": return <Dashboard tab={p1} sub={p2} />;
     case "admin": return <Admin tab={p1} />;
-    case "creator": return <Redirect to={p1 ? `/dashboard/ideas/${p1}` : "/dashboard/ideas"} />;
+    case "creator": return <CreatorPanel tab={p1} sub={p2} />;
     case "studio": return <Studio section={p1} id={p2} />;
     default: return <NotFound />;
   }
@@ -102,7 +103,7 @@ function Shell() {
 
   useEffect(() => {
     const m = matchRoute(shown.path);
-    const titles: Record<string, string> = { home: "", discover: "Discover", how: "How it works", trust: "Trust & safety", developer: "Developer", notfound: "Page not found", journal: "Journal", auth: "Account", account: "Account", dashboard: "Dashboard", investor: "Investor panel", admin: "Admin panel", creator: "My projects", studio: "Content studio" };
+    const titles: Record<string, string> = { home: "", discover: "Discover", how: "How it works", trust: "Trust & safety", developer: "Developer", notfound: "Page not found", journal: "Journal", auth: "Account", account: "Account", dashboard: "Dashboard", investor: "Investor panel", admin: "Admin panel", creator: "Creator workspace", studio: "Content studio" };
     const t = titles[m.name];
     document.title = t ? `${t} · Capital Bridge` : "Capital Bridge — Build. Grow. Prosper.";
   }, [shown.path]);
@@ -111,7 +112,7 @@ function Shell() {
   useSeo(shown.path, undefined, ["campaign", "article"].includes(matchRoute(shown.path).name));
   const name = matchRoute(shown.path).name;
   const studio = name === "studio";
-  const bare = studio || name === "auth" || name === "dashboard" || name === "investor" || name === "admin" || name === "account";
+  const bare = studio || name === "auth" || name === "dashboard" || name === "investor" || name === "creator" || name === "admin" || name === "account";
   return (
     <>
       <a href="#main" className="skip" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>Skip to content</a>
@@ -121,7 +122,7 @@ function Shell() {
       <div id="main" tabIndex={-1} className="page">
         <Boundary resetKey={shown.path}>
           <Suspense fallback={<div className="page-loading"><span className="spin" /></div>}>
-            <PageTransition pathKey={name === "auth" ? "auth" : name === "dashboard" || name === "investor" || name === "admin" ? name : shown.path}><PageView route={shown} /></PageTransition>
+            <PageTransition pathKey={name === "auth" ? "auth" : name === "dashboard" || name === "investor" || name === "creator" || name === "admin" ? name : shown.path}><PageView route={shown} /></PageTransition>
           </Suspense>
         </Boundary>
       </div>

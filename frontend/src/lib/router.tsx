@@ -57,10 +57,10 @@ const TABLE: Array<[string, RegExp]> = [
   ["auth", /^\/(login|register|forgot-password|reset-password|verify-email)$/],
   ["account", /^\/account(?:\/([a-z]+))?$/],
   ["backer", /^\/backer(?:\/([a-z]+))?$/],
-  ["investor", /^\/investor(?:\/([a-z]+))?$/],
+  ["investor", /^\/investor(?:\/([a-z]+)(?:\/([a-z]+))?)?$/],
   ["dashboard", /^\/dashboard(?:\/([a-z]+)(?:\/([a-z0-9-]+))?)?$/],
   ["admin", /^\/admin(?:\/([a-z]+))?$/],
-  ["creator", /^\/creator(?:\/([^/]+))?$/],
+  ["creator", /^\/creator(?:\/(overview|projects|new|updates|orders|notifications|verification|settings)(?:\/([^/]+))?)?$/],
   ["studio", /^\/studio(?:\/([a-z]+)(?:\/([0-9a-f-]{36}|new))?)?$/],
 ];
 export function matchRoute(path: string): Match {

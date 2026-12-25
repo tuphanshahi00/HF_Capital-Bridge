@@ -146,7 +146,7 @@ export default function Auth({ mode, query }: { mode: Mode; query: URLSearchPara
       await refresh();
       let intent: string | null = null;
       try { intent = sessionStorage.getItem("cb:intent"); sessionStorage.removeItem("cb:intent"); } catch { /* ignore */ }
-      navigate(query.get("next") || (intent === "post" ? "/dashboard/ideas/new" : "/dashboard"));
+      navigate(query.get("next") || (intent === "post" ? "/creator/new" : "/dashboard"));
     });
   };
   useEffect(() => { if (code.length === 6 && codeEmail !== null && !busy) verifyCode(); }, [code]); // eslint-disable-line react-hooks/exhaustive-deps

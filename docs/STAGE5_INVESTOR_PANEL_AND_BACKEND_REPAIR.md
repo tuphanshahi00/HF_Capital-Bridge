@@ -63,3 +63,11 @@ For clarity, you can also explicitly run `python manage.py test --settings=confi
 - Full `tsc --noEmit` / Vite production build: NOT RUN successfully because `vite/client` is unavailable after the install timeout.
 - Django system checks, migrations and tests: NOT RUN because Django is not installed in this environment.
 - PostgreSQL row-lock integration test: NOT RUN here; must be verified against an isolated PostgreSQL test database.
+
+## Follow-up fix from the Windows test run (2026-12-25)
+
+The user's rerun executed 119 tests and reported one error in `IdentityVerificationFeatureFlagTests.test_investor_verification_status_is_scoped_to_the_signed_in_user`: the test called `self.client.force_login(self.user)` without defining `self.user` in that test class. This was a test-fixture defect, not an API endpoint failure. The class now creates a verified signed-in investor in `setUp`, and a second regression test confirms that the investor sees their own case but not another investor's case.
+
+The avatar cleanup `PermissionError` in the supplied log was already caught and did not fail the request/test; its warning no longer prints a traceback for this expected deferred-cleanup condition. SMTP authentication and deliberate 4xx/5xx response logs in the suite are failure-path tests, not additional test-run failures. The supplied run's only reported suite failure was the missing `self.user` fixture.
+
+Verification of this follow-up in the build environment: Python AST parsing and `compileall` PASS. The Django test suite could not be rerun here because Django is not installed in this environment; the full suite must be rerun on the user's Windows environment after extracting this updated ZIP.

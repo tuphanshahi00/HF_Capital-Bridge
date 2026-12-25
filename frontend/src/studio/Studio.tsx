@@ -293,28 +293,12 @@ function Editor({ section, id, can }: { section: string; id: string; can: { can_
 }
 
 /* ───────── review queue ───────── */
-type QItem = { id?: string; slug: string; title: string; status?: string; creator_name?: string; goal_amount?: string; submitted_at?: string };
 function ReviewQueue() {
-  const toast = useToast();
-  const { data, loading, error, reload } = useLoad(async () => { const r = await get<QItem[] | { results: QItem[] }>("/campaigns/review-queue/"); return Array.isArray(r) ? r : r.results || []; }, []);
-  const [note, setNote] = useState<Record<string, string>>({});
-  const decide = async (slug: string, decision: string) => {
-    try { await post(`/campaigns/${slug}/review/`, { decision, note: note[slug] || "" }); toast("Decision recorded.", "ok"); reload(); } catch (x) { toast((x as Error).message, "err"); }
-  };
   return (
-    <div className="stack"><h1 className="h2">Review queue</h1>
-      {loading && <div className="skeleton" style={{ height: 120 }} />}
-      {error && <div className="notice err">{error.message} (this queue is for administrators and verification reviewers)</div>}
-      {data?.length === 0 && <div className="panel empty"><p className="muted">Nothing is waiting for review.</p></div>}
-      {data?.map((c) => (
-        <div key={c.slug} className="panel stack tight">
-          <div className="row-inline between"><div><b>{c.title}</b><p className="mono muted">{c.creator_name} {c.goal_amount ? `· goal ${c.goal_amount}` : ""}</p></div><Link to={`/campaign/${c.slug}`} className="link-arrow">Open page</Link></div>
-          <label className="field"><textarea placeholder=" " value={note[c.slug] || ""} onChange={(ev) => setNote({ ...note, [c.slug]: ev.target.value })} /><span>Note to the creator</span></label>
-          <div className="row-inline">
-            <button className="btn btn-sm btn-primary" onClick={() => void decide(c.slug, "approved")}>Approve</button>
-            <button className="btn btn-sm" onClick={() => void decide(c.slug, "changes_requested")}>Request changes</button>
-            <button className="btn btn-sm btn-ghost" onClick={() => void decide(c.slug, "rejected")}>Reject</button></div>
-        </div>))}
+    <div className="panel stack">
+      <h2 className="h3">Campaign review workspace</h2>
+      <p className="muted">Campaign review now lives in the Admin review workspace, where reviewer assignment, private beneficiary evidence, review history and decision gates are handled together.</p>
+      <Link to="/admin/review" className="btn btn-primary" style={{ justifySelf: "start" }}>Open campaign review workspace</Link>
     </div>
   );
 }

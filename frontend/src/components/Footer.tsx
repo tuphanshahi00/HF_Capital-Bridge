@@ -9,7 +9,7 @@ import { Logo } from "./Nav";
 
 const COLS: Array<[string, Array<[string, string]>]> = [
   ["Explore", [["All projects", "/discover"], ["Education", "/discover?category=education"], ["Health", "/discover?category=health"], ["Community", "/discover?category=community"], ["Environment", "/discover?category=environment"]]],
-  ["Creators", [["How it works", "/how-it-works"], ["Trust and safety", "/trust"], ["My projects", "/dashboard/ideas"], ["Journal", "/journal"]]],
+  ["Creators", [["How it works", "/how-it-works"], ["Trust and safety", "/trust"], ["My projects", "/creator/projects"], ["Journal", "/journal"]]],
   ["Company", [["About us", "/p/about"], ["Contact", "/p/contact"], ["Developer", "/developer"]]],
   ["Legal", [["Terms of use", "/p/terms"], ["Privacy policy", "/p/privacy"], ["Cookie policy", "/p/cookies"], ["Refund policy", "/p/refunds"], ["Community guidelines", "/p/guidelines"], ["Prohibited projects", "/p/prohibited"]]],
 ];
@@ -23,7 +23,7 @@ export function Footer() {
       <div className="container">
         <Reveal className="ft-cta">
           <div><h2>Have a project Nepal should see?</h2><p>It's free to draft and submit. You only go live once a reviewer approves it.</p></div>
-          <Link to={user ? "/dashboard/ideas/new" : "/register"} className="btn btn-lg btn-light shine">Start a project <ArrowRight size={16} /></Link>
+          <Link to={user ? "/creator/new" : "/register"} className="btn btn-lg btn-light shine">Start a project <ArrowRight size={16} /></Link>
         </Reveal>
       </div>
       <div className="container ft-main">

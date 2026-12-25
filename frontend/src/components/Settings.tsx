@@ -192,7 +192,7 @@ function AccountTab({ user }: { user: User }) {
   );
 }
 
-export function Settings({ sub }: { sub?: string }) {
+export function Settings({ sub, basePath = "/dashboard/settings" }: { sub?: string; basePath?: string }) {
   const { user } = useSession();
   const current = TABS.some(([k]) => k === sub) ? (sub as string) : "profile";
   if (!user) return null;
@@ -200,7 +200,7 @@ export function Settings({ sub }: { sub?: string }) {
     <div className="settings">
       <nav className="set-tabs" aria-label="Settings sections">
         {TABS.map(([k, label, Icon]) => (
-          <Link key={k} to={`/dashboard/settings/${k}`} className={current === k ? "on" : ""} aria-current={current === k ? "page" : undefined}>
+          <Link key={k} to={`${basePath}/${k}`} className={current === k ? "on" : ""} aria-current={current === k ? "page" : undefined}>
             {current === k && <motion.i layoutId="set-pill" className="set-pill" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
             <Icon size={14} /><span>{label}</span>
           </Link>

@@ -26,7 +26,7 @@ function Empty({ title, body, action }: { title: string; body: string; action?: 
   return <div className="panel empty"><h3 className="h3">{title}</h3><p className="muted">{body}</p>{action}</div>;
 }
 
-export default function Investor({ tab }: { tab?: string }) {
+export default function Investor({ tab, sub }: { tab?: string; sub?: string }) {
   const current = nav.some(([key]) => key === tab) ? (tab as string) : "overview";
   const { user, loading } = useSession();
   useEffect(() => { if (!loading && !user) navigate("/login?next=/investor"); }, [loading, user]);
@@ -68,6 +68,6 @@ export default function Investor({ tab }: { tab?: string }) {
     {current === "following" && <div className="grid gap-3 md:grid-cols-2">{!follows.data?.length && <Empty title="No followed projects" body="Follow projects from Discover to keep their updates together here." action={<Link to="/discover" className="btn btn-primary">Discover projects</Link>}/>}{follows.data?.map((item) => <div className="panel flex items-center justify-between gap-3" key={item.id}><span className="min-w-0"><Link className="font-semibold" to={`/campaign/${item.campaign_slug}`}>{item.campaign_title}</Link><small className="block muted">{item.category} · {item.status.replace(/_/g, " ")}</small></span><Link className="btn btn-sm" to={`/campaign/${item.campaign_slug}`}>Open</Link></div>)}</div>}
     {current === "notifications" && <div className="stack">{notifications.error && <div className="notice err">{notifications.error.message}</div>}{!notifications.data?.results.length && <Empty title="You're all caught up" body="Project and account updates will appear here."/>}{notifications.data?.results.map((item) => <div className={`panel list-row ${item.read_at ? "" : "unread"}`} key={item.id}><span><b>{item.title}</b><small>{item.message}</small><small>{relative(item.created_at)}</small></span>{!item.read_at && <span className="badge warn">New</span>}</div>)}</div>}
     {current === "verification" && <div className="stack"><div className="panel"><div className="flex items-center gap-2"><ShieldCheck size={22}/><h2 className="h3">Identity verification</h2></div><p className="muted">Investor verification submissions are paused until an approved secure identity-verification provider is configured. Do not send identity documents or ID numbers through this page.</p><div className="flex flex-wrap items-center gap-2"><span className={`badge ${statusTone(investorCase?.status || "not_started")}`}>{investorCase?.status?.replace(/_/g, " ") || "Not started"}</span><span className="muted text-xs">Provider submissions currently disabled</span></div>{investorCase?.review_reason && <div className="notice">Reviewer feedback: {investorCase.review_reason}</div>}</div><div className="panel"><h3 className="h3">What happens next?</h3><ol className="list-decimal pl-5 text-sm text-mute"><li>Capital Bridge configures an approved verification provider.</li><li>You complete verification through the provider's secure flow.</li><li>A reviewer checks the case and a separate administrator finalizes it.</li></ol></div></div>}
-    {current === "settings" && <SettingsPage />}
+    {current === "settings" && <SettingsPage sub={sub} basePath="/investor/settings" />}
   </AppShell>;
 }
