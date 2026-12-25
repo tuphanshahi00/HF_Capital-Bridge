@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-=======
-
->>>>>>> 822b576c2a02a0623de01d13a8c10d94488a71b2
-# Secrets and local environment
+# Secrets and local environment files
 .env
 .env.*
 !.env.example
@@ -20,25 +16,26 @@ env/
 .coverage
 htmlcov/
 
-# Django/local databases and uploads
+# Django databases, uploaded files, and generated assets
 *.sqlite3
 *.db
 media/
 private-media/
 staticfiles/
 
-# Editors / OS
+# Editors and operating systems
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 
-# Build output
+# Build output and package artifacts
 build/
 dist/
 *.egg-info/
 
 # Frontend dependencies and build output
+node_modules/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/

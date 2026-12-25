@@ -1,25 +1,57 @@
-# Capital Bridge frontend (v3)
+# Capital Bridge
 
-React 18 + Vite + TypeScript + framer-motion + Lenis. Talks to the existing Django API under `/api/v1`.
+Capital Bridge is a React 18 + TypeScript + Vite frontend backed by a Django REST Framework API.
 
-## Run
-    cd frontend-next && npm install && npm run dev      # http://127.0.0.1:5173, proxies /api to VITE_DEV_API_TARGET (default http://127.0.0.1:8000)
-    npm run build                                       # typecheck + production build
+## Prerequisites
 
-Dev login needs Django to trust the Vite origin, e.g.
-`CSRF_TRUSTED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173`.
-For production set `VITE_API_BASE_URL` to the API origin (see `.env.example`).
+- Node.js LTS and npm
+- Python 3.12–3.15 on Windows (see `backend/requirements.txt`)
+- PostgreSQL/Neon only when using a shared database; local development defaults to SQLite
 
-## CMS
-Backend app `apps/cms` (run `python manage.py migrate`). Editors = administrator/moderator/superuser with verified email; publishing = administrator/superuser.
-In production, `CMS_REQUIRE_INDEPENDENT_PUBLISH` defaults to true (the last editor cannot publish their own change).
-Studio UI: `#/studio`. A published page with slug `home` replaces the homepage "process" section; other pages live at `#/p/<slug>`; articles at `#/journal/<slug>`.
+## First-time setup on Windows
 
-## Not included
-Refunds/payouts/ledger, organizations and fulfilment UIs, staff-role management. Operations in the Studio is read-only.
-Payments stay disabled (the backend has no provider wired).
+From the repository root in PowerShell:
 
-## Before launch
-- `src/config/site.ts`: set `supportEmail` (enables the Contact form) and flip `legalIsDraft` to `false` after a lawyer has reviewed the legal pages.
-- `src/content/legal.ts`: Terms, Privacy, Cookies, Refunds, Guidelines, Prohibited and About text.
-- `src/config/developer.ts`: names, roles and links on the Developer page.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-windows.ps1
+cd frontend
+npm ci
+```
+
+The setup script creates the backend virtual environment, installs backend dependencies, initializes a local `.env` from `.env.example`, and runs isolated backend checks/tests. It does not apply migrations to Neon.
+
+## Run the application
+
+Open two PowerShell terminals from the repository root.
+
+Backend:
+
+```powershell
+.\.venv\Scripts\python.exe backend\manage.py runserver 127.0.0.1:8000
+```
+
+Frontend:
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Open <http://127.0.0.1:5173>. Vite proxies `/api` and `/health` to Django at `http://127.0.0.1:8000` by default. Set `VITE_DEV_API_TARGET` in `frontend/.env.local` only if the backend runs elsewhere.
+
+## Verification
+
+```powershell
+.\scripts\verify-windows.ps1
+```
+
+The verification script installs frontend dependencies from the lockfile, runs the Vite production build, and runs Django checks, migration consistency checks, and tests with the isolated test settings. It does not connect to or migrate Neon.
+
+For Neon connection and migration safety, read `docs/NEON_SETUP.md`. Never run migrations against production as part of local setup.
+
+## Existing functionality and scope notes
+
+- The backend contains authentication, organizations, campaigns, finance, payments infrastructure, community, fulfilment, admin operations, and CMS applications.
+- Payment-provider charging is not enabled unless a real provider integration is deliberately configured and reviewed.
+- Do not expose `backend/private-media` through public static/media hosting. Keep private evidence protected by backend authorization.
+- Legal pages and production policies must be reviewed before launch; this README is not a launch-readiness certification.

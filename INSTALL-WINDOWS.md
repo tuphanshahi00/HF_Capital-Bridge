@@ -1,16 +1,49 @@
-# Install over the old frontend (Windows)
+# Capital Bridge — Windows setup
 
-This folder REPLACES the old `capital-bridge\frontend`. Do not merge it into the old one:
-the old folder still has `src/lib/api.js`, `main.jsx` and an old package.json, and Vite
-resolves `api.js` before `api.ts`, which causes "No matching export in src/lib/api.js" and
-the missing `framer-motion` error.
+Use the repository root as the working directory. Do not replace or merge only the frontend folder; the frontend and Django backend are intended to run together.
 
-1. Close the dev server. Rename or delete the old `capital-bridge\frontend` folder.
-2. Copy this `frontend` folder to `capital-bridge\frontend`.
-3. In PowerShell:
-       cd capital-bridge\frontend
-       npm install
-       npm run dev
-4. Open http://127.0.0.1:5173/
-Django must run on 127.0.0.1:8000 and allow the Vite origin:
-CSRF_TRUSTED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173
+## 1. Install backend dependencies
+
+Open PowerShell in the repository root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-windows.ps1
+```
+
+This creates a Windows-native `.venv`, installs `backend/requirements.txt`, and creates `.env` from `.env.example` if needed. Review `.env` locally; do not share it.
+
+## 2. Install frontend dependencies
+
+```powershell
+cd frontend
+npm ci
+```
+
+## 3. Start the backend
+
+Open a second PowerShell terminal in the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe backend\manage.py runserver 127.0.0.1:8000
+```
+
+## 4. Start the frontend
+
+In the first terminal:
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Open <http://127.0.0.1:5173>.
+
+## 5. Verify before making changes
+
+From the repository root:
+
+```powershell
+.\scripts\verify-windows.ps1
+```
+
+This performs frontend and backend checks using isolated test settings. It does not connect to or migrate Neon. Read `docs/NEON_SETUP.md` before configuring a shared database.

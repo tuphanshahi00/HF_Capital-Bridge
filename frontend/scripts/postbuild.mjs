@@ -2,8 +2,11 @@
 import { brotliCompressSync, gzipSync, constants } from "node:zlib";
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const dist = new URL("../dist/", import.meta.url).pathname;
+// Convert the file URL to a native filesystem path. URL.pathname is not
+// Windows-safe (drive letters and spaces are encoded differently).
+const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const seo = JSON.parse(readFileSync(new URL("../src/seo-routes.json", import.meta.url), "utf8"));
 const host = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
 const base = host.replace(/\/$/, "");

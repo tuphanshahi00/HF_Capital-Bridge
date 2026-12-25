@@ -57,5 +57,7 @@
       "source": "/((?!api/|assets/|bg/|.*\\..*).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "buildCommand": "npm run build",
+  "outputDirectory": "frontend/dist"
 }
