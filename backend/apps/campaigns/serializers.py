@@ -40,6 +40,14 @@ class CampaignBudgetItemSerializer(serializers.ModelSerializer):
 
 class CampaignMilestoneSerializer(serializers.ModelSerializer):
     id = serializers.UUIDField(required=False)
+    # HTML date inputs commonly submit an empty string when no date is selected.
+    # Treat that as "no due date" rather than rejecting the entire campaign save.
+    due_date = serializers.DateField(required=False, allow_null=True)
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and data.get("due_date") == "":
+            data = {**data, "due_date": None}
+        return super().to_internal_value(data)
 
     class Meta:
         model = CampaignMilestone
@@ -405,6 +413,21 @@ class CampaignStudioSerializer(CampaignSerializer):
                         "add_ons": f"Add-on '{add_on.title}' has already been selected and cannot be removed."
                     })
                 add_on.delete()
+
+    def create(self, validated_data):
+        nested = {field: validated_data.pop(field) for field in self.NESTED_FIELDS if field in validated_data}
+        from django.db import transaction
+        with transaction.atomic():
+            campaign = super().create(validated_data)
+            if "budget_items" in nested:
+                self._sync_simple_rows(campaign=campaign, field="budget_items", model=CampaignBudgetItem, rows=nested["budget_items"])
+            if "milestones" in nested:
+                self._sync_simple_rows(campaign=campaign, field="milestones", model=CampaignMilestone, rows=nested["milestones"])
+            if "faqs" in nested:
+                self._sync_simple_rows(campaign=campaign, field="faqs", model=CampaignFAQ, rows=nested["faqs"])
+            if "reward_tiers" in nested:
+                self._sync_reward_tiers(campaign=campaign, rows=nested["reward_tiers"])
+        return campaign
 
     def update(self, instance, validated_data):
         nested = {field: validated_data.pop(field) for field in self.NESTED_FIELDS if field in validated_data}

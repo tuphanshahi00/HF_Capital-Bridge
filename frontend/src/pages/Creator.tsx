@@ -126,6 +126,11 @@ function Editor({ slug }: { slug: string }) {
 
   const locked = LOCKED.includes(data.status);
   const clean = (rows: Row[]) => rows.map(({ id, ...rest }) => ({ ...(id ? { id } : {}), ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v === "" && (k === "due_date") ? null : v])) }));
+  // An untouched "Add milestone" row is only a UI placeholder, not a record.
+  // Do not send it to DRF, where required title/description fields correctly fail validation.
+  const cleanMilestones = (rows: Row[]) => clean(rows.filter((row) =>
+    Boolean((row.title || "").trim() || (row.description || "").trim() || (row.due_date || "").trim())
+  ));
   const save = async (payload: Record<string, unknown>, ok = "Saved.") => {
     setBusy(true);
     try { await patch(`/campaigns/${slug}/studio/`, payload); toast(ok, "ok"); reload(); }
@@ -183,7 +188,19 @@ function Editor({ slug }: { slug: string }) {
                 <h3 className="h3">Budget</h3><RowsEditor rows={budget} setRows={setBudget} label="budget line" blank={{ label: "", amount: "", details: "" }} cols={[["label", "Item", "text"], ["amount", "Amount (NPR)", "number"], ["details", "Details", "text"]]} />
                 <h3 className="h3">Milestones</h3><RowsEditor rows={miles} setRows={setMiles} label="milestone" blank={{ title: "", due_date: "", description: "" }} cols={[["title", "Milestone", "text"], ["due_date", "Due date", "date"], ["description", "What happens", "area"]]} />
                 <h3 className="h3">Questions &amp; answers</h3><RowsEditor rows={faqs} setRows={setFaqs} label="question" blank={{ question: "", answer: "" }} cols={[["question", "Question", "text"], ["answer", "Answer", "area"]]} />
-                <button className="btn btn-primary" disabled={busy || locked} onClick={() => save({ budget_items: clean(budget), milestones: clean(miles), faqs: clean(faqs) }, "Plan saved.")}>Save plan</button>
+                <button className="btn btn-primary" disabled={busy || locked} onClick={() => {
+                  const enteredMilestones = miles.filter((row) =>
+                    Boolean((row.title || "").trim() || (row.description || "").trim() || (row.due_date || "").trim())
+                  );
+                  const incomplete = enteredMilestones.some((row) =>
+                    !(row.title || "").trim() || !(row.description || "").trim()
+                  );
+                  if (incomplete) {
+                    toast("Each milestone needs both a title and a description. Empty milestone rows are ignored.", "err");
+                    return;
+                  }
+                  void save({ budget_items: clean(budget), milestones: cleanMilestones(miles), faqs: clean(faqs) }, "Plan saved.");
+                }}>Save plan</button>
               </>)}
               {step === "media" && (<>
                 <p className="muted">A cover image is required. JPEG, PNG or WebP.</p>

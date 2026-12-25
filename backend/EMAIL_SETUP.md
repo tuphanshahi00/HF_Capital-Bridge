@@ -1,6 +1,6 @@
 # Email setup for Capital Bridge
 
-The Django API sends account verification codes, password-reset links, and organization invitations through the email backend configured in the repository-root `.env` file (the same folder that contains `backend1/` and `frontend/`).
+The Django API sends account verification codes, password-reset links, and organization invitations through the email backend configured in the repository-root `.env` file (the same folder that contains `backend/` and `frontend/`).
 
 ## Important: local console mode does not send inbox email
 
@@ -13,7 +13,7 @@ EMAIL_HOST_USER=
 EMAIL_HOST_PASSWORD=
 ```
 
-In this mode, Django prints the full email in the **backend PowerShell window**. No email is delivered to Gmail or any other inbox. After registration, find the message titled `Verify your Capital Bridge email` in that backend window and use its six-digit code. A password-reset message is printed there too.
+In this mode, Django prints the full email in the **backend PowerShell window**. No email is delivered to Gmail or any other inbox. After registration, find the message titled `<code> is your Capital Bridge verification code` in that backend window and use its six-digit code. A password-reset message is printed there too.
 
 This is expected local behavior, not a live email service.
 
@@ -22,7 +22,7 @@ This is expected local behavior, not a live email service.
 1. Sign in to the Gmail account that will send Capital Bridge emails.
 2. Enable Google 2-Step Verification.
 3. Create an App Password at <https://myaccount.google.com/apppasswords>.
-4. Open the repository-root `.env` file. Do not edit `backend1/.env`.
+4. Open the repository-root `.env` file. Do not edit `backend/.env`.
 5. Set the following values, replacing the example address and app password:
 
 ```dotenv
@@ -47,7 +47,7 @@ Use the Google App Password, not your normal Gmail password. Keep `.env` private
 Stop and restart the backend after changing `.env`, then open a second PowerShell window in the repository root and run:
 
 ```powershell
-.\.venv\Scripts\python.exe backend1\manage.py test_account_email your-own-email@example.com
+.\.venv\Scripts\python.exe backend\manage.py test_account_email your-own-email@example.com
 ```
 
 - With the console backend, the diagnostic email prints in the terminal and does not reach an inbox.

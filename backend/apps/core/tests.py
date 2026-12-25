@@ -29,3 +29,16 @@ class DatabaseConnectionCommandTests(TestCase):
         with self.assertRaises(CommandError) as raised:
             call_command("check_database_connection", stdout=output)
         self.assertIn("not PostgreSQL", str(raised.exception))
+
+
+from django.http import HttpResponse
+from django.test import SimpleTestCase, RequestFactory
+from .middleware import ResponseTimingMiddleware
+
+
+class ResponseTimingTests(SimpleTestCase):
+    def test_timing_header(self):
+        middleware = ResponseTimingMiddleware(lambda request: HttpResponse("ok"))
+        response = middleware(RequestFactory().get("/"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response["Server-Timing"].startswith("app;dur="))

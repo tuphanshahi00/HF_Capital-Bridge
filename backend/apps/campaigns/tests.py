@@ -392,6 +392,27 @@ class CampaignOrganizationAuthorizationTests(APITestCase):
             response = self.client.post("/api/v1/campaigns/", payload, format="json")
             self.assertEqual(response.status_code, 201, msg=f"Role {role} should be allowed: {response.data}")
 
+    def test_campaign_creation_accepts_nested_milestone_with_blank_due_date(self):
+        OrganizationMembership.objects.create(
+            organization=self.org,
+            user=self.creator,
+            role=OrganizationMembership.Role.OWNER,
+            status=OrganizationMembership.Status.ACTIVE,
+        )
+        self.client.force_login(self.creator)
+        payload = self.payload(self.org.pk)
+        payload["milestones"] = [{
+            "title": "First project phase",
+            "description": "Prepare the project site.",
+            "due_date": "",
+        }]
+        response = self.client.post("/api/v1/campaigns/", payload, format="json")
+        self.assertEqual(response.status_code, 201, msg=getattr(response, "data", None))
+        campaign = Campaign.objects.get(slug="community-library-project")
+        milestone = campaign.milestones.get()
+        self.assertEqual(milestone.title, "First project phase")
+        self.assertIsNone(milestone.due_date)
+
     def test_active_member_cannot_attach_campaign_to_an_organization(self):
         member = User.objects.create_user(
             email="org-member@example.test", password="Very-Strong-Test-Password-123!"

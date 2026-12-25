@@ -202,6 +202,14 @@ def _reset_public_campaign_for_review(campaign):
 class CampaignListCreateView(generics.ListCreateAPIView):
     serializer_class = CampaignSerializer
 
+    def get_serializer_class(self):
+        # Public reads remain on the read-only serializer. Campaign creation uses
+        # the same writable nested schema as Creator Studio so milestones (and
+        # other wizard sections) can be saved in the initial POST when supplied.
+        if self.request.method == "POST":
+            return CampaignStudioSerializer
+        return CampaignSerializer
+
     def get_permissions(self):
         if self.request.method == "GET":
             return [permissions.AllowAny()]

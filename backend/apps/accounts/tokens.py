@@ -138,8 +138,8 @@ def issue_password_reset(user: User) -> dict:
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
     reset_url = (
-        f"{settings.FRONTEND_BASE_URL.rstrip('/')}/reset-password"
+        f"{settings.FRONTEND_BASE_URL.rstrip('/')}{settings.PASSWORD_RESET_FRONTEND_PATH}"
         f"?{urlencode({'uid': uid, 'token': token})}"
     )
-    subject, text, html = password_reset_email(url=reset_url)
+    subject, text, html = password_reset_email(url=reset_url, minutes=settings.PASSWORD_RESET_TIMEOUT // 60)
     return send_account_email(subject=subject, text=text, html=html, recipient=user.email)
