@@ -48,3 +48,26 @@ The user confirmed that the Stage 7 targeted Windows backend suite (`apps.accoun
 - Stage 11 static preflight: 20 passed, 0 failed. Stage 10 Vercel preflight: 12 passed, 0 failed. Frontend API-path tests: 5 passed, 0 failed. Python compileall and JSON validation passed.
 - Limitations: `npm ci` timed out after 300 seconds, so typecheck/build were not completed; Django is not installed in this environment, so backend tests were not rerun; live Vercel/browser/domain integration and physical-device responsive checks remain unverified. Previously user-confirmed Stage 7 targeted backend suite remains 120 passed, but Stage 8 core and full suite are still pending.
 - Payments, payouts, identity-provider submissions and equity transactions remain disabled.
+
+## Stage 12A — Existing mobile application audit and architecture (partial / blocked)
+
+- Inspected the latest archive uploaded 25 December 2026. ZIP integrity and extraction passed; the archive contains 383 files and 50 directories.
+- Verified the Django backend and React/Vite web frontend. The actual backend inventory is 10 Django apps.
+- Confirmed that this archive contains no `mobile/` directory, React Native/Expo application, EAS configuration, or Android/iOS project files. Native screen/navigation/auth/API/device audits therefore remain blocked; no replacement mobile app was created.
+- Audited the web router, session/API integration, creator/investor/admin surfaces, backend permissions, campaign workflow, push-token endpoints, brand assets, deployment notes and storage settings.
+- Confirmed `SessionProvider.refresh()` currently maps all exceptions to a null user; `useLoad` guards stale response commits with a sequence counter but does not cancel obsolete requests.
+- Added `docs/STAGE12A_MOBILE_APP_AUDIT.md`, populated `docs/ARCHITECTURE.md`, and documented available brand files in `docs/brand/BRAND_ASSETS.md`.
+- Verification: Stage 11 static preflight 20/20; Vercel preflight 12/12; frontend API-path tests 5/5; Python compileall passed. Frontend typecheck/build were blocked by missing `frontend/node_modules`; Django checks/tests/migration consistency were blocked because Django is not installed in the active interpreter. Native builds/device checks were blocked by absent native source.
+- Stage 12A remains **PARTIAL / BLOCKED**, not complete. Stage 12B should not begin until the existing mobile source is recovered or a new-app decision is explicitly approved.
+
+
+## Stage 12B — Shared design foundation (partial)
+
+- Inspected the supplied official SVG logo artwork. Its exact brand colors are deep navy `#06183F` and blue/cyan gradient `#0A7CF0` → `#12B4FF`, consistent with the Stage 12 blue-and-white direction.
+- Added a framework-neutral token source at `shared/design-system/tokens.ts` for semantic brand colors, accessible action shades, typography, spacing, radii, elevation, layout, motion, navigation and accessibility.
+- Added typed primitive contracts for buttons, fields, cards, headers, badges, navigation destinations, modal sheets and feedback states.
+- Added a dependency-free Node test suite for brand values, contrast, minimum tap targets and token consistency.
+- Updated brand/architecture documentation and added `docs/STAGE12B_DESIGN_FOUNDATION.md`.
+- Existing web pages, web theme, backend APIs, authentication, permissions, payment behavior and database schema were not changed. No mobile application was scaffolded.
+- Verification: design-token suite 6/6; strict TypeScript check of shared design-system files passed; Stage 11 preflight 20/20; Vercel deployment preflight 12/12; frontend API-path tests 5/5; Python syntax compilation passed.
+- Remaining: native rendered components, font loading, safe-area adapter and Android/iOS visual/accessibility tests are blocked because the archive still has no native mobile source. Frontend production build and Django test suite were not rerun because dependencies are unavailable. Stage 12B is PARTIAL, not complete.

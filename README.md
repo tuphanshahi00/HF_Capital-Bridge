@@ -48,6 +48,12 @@ Open <http://127.0.0.1:5173>. Vite proxies `/api` and `/health` to Django at `ht
 .\scripts\verify-windows.ps1
 ```
 
+The shared Stage 12B design-token contract can be checked without installing frontend dependencies:
+
+```powershell
+npm run test:design-system
+```
+
 The verification script installs frontend dependencies from the lockfile, runs the Vite production build, and runs Django checks, migration consistency checks, and tests with the isolated test settings. It does not connect to or migrate Neon.
 
 For Neon connection and migration safety, read `docs/NEON_SETUP.md`. Never run migrations against production as part of local setup.

@@ -9,8 +9,15 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#FFFFFF",
     "newArchEnabled": true,
-    "splash": { "image": "./assets/splash-icon.png", "resizeMode": "contain", "backgroundColor": "#FFFFFF" },
-    "ios": { "supportsTablet": false, "bundleIdentifier": "com.capitalbridge.app" },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.capitalbridge.app"
+    },
     "android": {
       "package": "com.capitalbridge.app",
       "versionCode": 1,
@@ -22,7 +29,23 @@
       "usesCleartextTraffic": true,
       "predictiveBackGestureEnabled": false
     },
-    "plugins": ["expo-secure-store", "expo-font", ["expo-notifications", { "color": "#1E4D3B", "defaultChannel": "default" }]],
-    "extra": { "apiUrl": "http://10.0.2.2:8000/api/v1", "eas": {} }
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#1E4D3B",
+          "defaultChannel": "default"
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "http://10.0.2.2:8000/api/v1",
+      "eas": {
+        "projectId": "baa650d4-58a5-48cf-a510-4938b04d565d"
+      }
+    },
+    "owner": "bibekbista"
   }
 }

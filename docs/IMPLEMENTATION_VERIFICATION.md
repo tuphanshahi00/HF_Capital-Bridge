@@ -52,3 +52,50 @@ This ledger is cumulative. Every delivery stage must update it with: files chang
 - Run Django tests for `apps.accounts`, `apps.campaigns`, and `apps.adminops` in the backend virtual environment, plus `python manage.py check` and `python manage.py makemigrations --check --dry-run`.
 - Manually sign in as administrator, reviewer, moderator, finance reviewer, support, security admin, and ordinary user; confirm navigation visibility and verify forbidden API calls still return HTTP 403.
 - Keep KYC/AML, payout/bank linking, investor onboarding, and Equity waitlist/payment behavior gated to their planned phases and legal/provider review.
+
+## Stage 12A — Existing mobile application audit (25 December 2026)
+
+### Findings
+- **PASS:** Uploaded archive integrity (`unzip -t`) and extraction; 383 files / 50 directories.
+- **PASS:** Stage 11 static preflight — 20 passed, 0 failed (`python scripts/verify-stage11.py`).
+- **PASS:** Vercel deployment preflight — 12 passed, 0 failed (`python scripts/verify-vercel-deployment.py`).
+- **PASS:** Frontend API path tests — 5 passed, 0 failed (`node --experimental-strip-types --test scripts/*.test.mjs` from `frontend/`).
+- **PASS:** Python syntax compilation (`python -m compileall -q backend scripts`).
+- **BLOCKED:** Frontend typecheck and production build; `frontend/node_modules` is absent and `vite/client` types cannot be resolved.
+- **BLOCKED:** Django system check, full tests and migration check; Django is not installed in the active interpreter.
+- **BLOCKED:** Native mobile audit and Android/iOS builds; no mobile/Expo/EAS/native source exists in this ZIP.
+- **NOT RUN:** Deployed browser/API integration, push delivery, and physical-device QA.
+
+### Audit-only changes
+- Added `docs/STAGE12A_MOBILE_APP_AUDIT.md`.
+- Populated `docs/ARCHITECTURE.md` and `docs/brand/BRAND_ASSETS.md` from inspected source/assets.
+- Added a partial/blocked Stage 12A entry to `docs/PROGRESS_LOG.md`.
+- No application source code or backend behavior changed.
+
+### Outstanding blockers and risks
+- The native mobile project must be recovered or its creation explicitly approved before Stage 12A can be completed.
+- `SessionProvider.refresh()` clears the user for every error, including transient failures; classify session failures before native integration.
+- No private object-storage backend configuration is present; production private evidence durability remains unverified.
+- Native auth persistence, Expo token registration, push delivery, Android/iOS builds, and device behavior remain unverified.
+- No Git metadata or connected GitHub repository was supplied; no commit was created.
+
+
+## Stage 12B — Shared design foundation (25 December 2026)
+
+### Implemented
+- Added `shared/design-system/tokens.ts` with the official navy/blue/cyan brand palette, WCAG-conscious action/text colors, type scale, spacing, radii, elevation, motion, layout and accessibility tokens.
+- Added `shared/design-system/contracts.ts` and `index.ts` for framework-neutral primitive contracts and exports.
+- Added `shared/design-system/README.md` and `docs/STAGE12B_DESIGN_FOUNDATION.md`.
+- Added `scripts/stage12b-design-tokens.test.mjs` for dependency-free validation.
+- Updated official brand inventory and architecture documentation.
+- No existing web/backend runtime behavior was changed.
+
+### Verification
+- **PASS:** `npm run test:design-system` (`node --experimental-strip-types --test scripts/stage12b-design-tokens.test.mjs`) — 6 passed, 0 failed.
+- **PASS:** `tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck shared/design-system/tokens.ts shared/design-system/contracts.ts shared/design-system/index.ts` — no diagnostics.
+- **NOT RUN:** Frontend typecheck/production build; dependencies are not installed in the supplied environment.
+- **NOT RUN:** Django tests, system checks and migration checks; Django is not installed in the active interpreter, and Stage 12B did not modify backend code.
+- **BLOCKED:** Native component rendering, font loading, safe-area behavior and Android/iOS visual/accessibility tests because the mobile source is absent.
+
+### Remaining risk
+- The shared tokens and contracts are a foundation only; they do not make native components or a working mobile app. Recover the native source or explicitly authorize greenfield Expo app creation before implementing platform components and Stage 12C screens.
