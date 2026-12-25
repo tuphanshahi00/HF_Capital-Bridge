@@ -1,0 +1,102 @@
+{
+ "siteName": "Capital Bridge",
+ "tagline": "BUILD • GROW • PROSPER",
+ "routes": {
+  "/": {
+   "title": "Capital Bridge | Crowdfunding Platform for Nepal",
+   "description": "Launch a project, get it reviewed and find backers in Nepal. Capital Bridge is a rewards and pre-order crowdfunding platform for Nepali creators, startups, social causes and communities.",
+   "keywords": "crowdfunding Nepal, Nepal crowdfunding platform, fund a project in Nepal, Kickstarter Nepal, rewards crowdfunding, startup funding Nepal, creators Nepal, community projects Nepal",
+   "h1": "Fund and launch projects in Nepal",
+   "body": "Capital Bridge is a crowdfunding platform built for Nepal. Creators draft a project, add rewards and a budget, and send it for review. Backers can discover reviewed projects across technology, art, education, community, agriculture and more.",
+   "priority": 1.0
+  },
+  "/discover": {
+   "title": "Discover Projects in Nepal | Capital Bridge",
+   "description": "Browse reviewed crowdfunding projects in Nepal by category: technology, art, education, community, agriculture and social causes. Follow projects you like.",
+   "keywords": "crowdfunding projects Nepal, back a project Nepal, startup projects Nepal, community fundraising Nepal",
+   "h1": "Discover projects",
+   "body": "Browse projects by category and follow the ones you care about.",
+   "priority": 0.9
+  },
+  "/how-it-works": {
+   "title": "How Crowdfunding Works on Capital Bridge | Nepal",
+   "description": "See how to start a crowdfunding project in Nepal: draft your plan, add rewards, pass review, share with backers and update them as you build.",
+   "keywords": "how crowdfunding works, start a crowdfunding campaign Nepal, launch a project Nepal, reward tiers",
+   "h1": "How Capital Bridge works",
+   "body": "Draft your project in the dashboard, add rewards and a budget, submit for review, then share it and post updates.",
+   "priority": 0.8
+  },
+  "/trust": {
+   "title": "Trust and Safety | Capital Bridge Nepal",
+   "description": "How Capital Bridge reviews projects, verifies creators and protects backers. Read about our review process, prohibited projects and community rules.",
+   "keywords": "crowdfunding trust and safety, verified projects Nepal, safe crowdfunding Nepal",
+   "h1": "Trust and safety",
+   "body": "Every project is reviewed by a person before it goes live. Read how review, evidence checks and reporting work.",
+   "priority": 0.7
+  },
+  "/journal": {
+   "title": "Journal: Crowdfunding Guides and Stories | Capital Bridge",
+   "description": "Guides, tips and stories for creators and backers in Nepal: how to plan a campaign, price rewards, write updates and build trust.",
+   "keywords": "crowdfunding guide Nepal, campaign tips, creator stories Nepal, startup blog Nepal",
+   "h1": "Journal",
+   "body": "Guides and stories for people building projects in Nepal.",
+   "priority": 0.6
+  },
+  "/p/terms": {
+   "title": "Terms of use | Capital Bridge",
+   "description": "Terms of use for Capital Bridge, the crowdfunding platform for Nepal.",
+   "keywords": "",
+   "h1": "Terms of use",
+   "body": "Terms of use for Capital Bridge.",
+   "priority": 0.3
+  },
+  "/p/privacy": {
+   "title": "Privacy policy | Capital Bridge",
+   "description": "Privacy policy for Capital Bridge, the crowdfunding platform for Nepal.",
+   "keywords": "",
+   "h1": "Privacy policy",
+   "body": "Privacy policy for Capital Bridge.",
+   "priority": 0.3
+  },
+  "/p/cookies": {
+   "title": "Cookie policy | Capital Bridge",
+   "description": "Cookie policy for Capital Bridge, the crowdfunding platform for Nepal.",
+   "keywords": "",
+   "h1": "Cookie policy",
+   "body": "Cookie policy for Capital Bridge.",
+   "priority": 0.3
+  },
+  "/p/refunds": {
+   "title": "Refund and cancellation policy | Capital Bridge",
+   "description": "Refund and cancellation policy for Capital Bridge, the crowdfunding platform for Nepal.",
+   "keywords": "",
+   "h1": "Refund and cancellation policy",
+   "body": "Refund and cancellation policy for Capital Bridge.",
+   "priority": 0.3
+  },
+  "/p/guidelines": {
+   "title": "Community guidelines | Capital Bridge",
+   "description": "Community guidelines for Capital Bridge, the crowdfunding platform for Nepal.",
+   "keywords": "",
+   "h1": "Community guidelines",
+   "body": "Community guidelines for Capital Bridge.",
+   "priority": 0.3
+  },
+  "/p/prohibited": {
+   "title": "Prohibited projects | Capital Bridge",
+   "description": "Prohibited projects for Capital Bridge, the crowdfunding platform for Nepal.",
+   "keywords": "",
+   "h1": "Prohibited projects",
+   "body": "Prohibited projects for Capital Bridge.",
+   "priority": 0.3
+  },
+  "/p/about": {
+   "title": "About Capital Bridge | Capital Bridge",
+   "description": "About Capital Bridge for Capital Bridge, the crowdfunding platform for Nepal.",
+   "keywords": "",
+   "h1": "About Capital Bridge",
+   "body": "About Capital Bridge for Capital Bridge.",
+   "priority": 0.3
+  }
+ }
+}

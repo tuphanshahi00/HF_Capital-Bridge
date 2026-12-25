@@ -144,4 +144,3 @@ export function BlockView({ block }: { block: Block }) {
 export function Blocks({ blocks }: { blocks: Block[] }) {
   return <>{blocks.map((b, i) => <BlockView key={b.id || i} block={b} />)}</>;
 }
-    
