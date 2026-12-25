@@ -1,0 +1,1 @@
+if(location.pathname==="/"){var l=document.createElement("link");l.rel="preload";l.as="image";l.href="/bg/city-glass-1280.webp";l.setAttribute("imagesrcset","/bg/city-glass-1280.webp 1280w, /bg/city-glass-1920.webp 1920w");l.setAttribute("imagesizes","100vw");l.setAttribute("fetchpriority","high");document.head.appendChild(l)}
