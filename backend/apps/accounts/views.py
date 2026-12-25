@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+import logging
 
 from django.conf import settings
 from django.core.cache import cache
@@ -19,6 +20,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+
+logger = logging.getLogger(__name__)
 
 from apps.campaigns.uploads import inspect_campaign_upload
 
@@ -416,7 +419,13 @@ class AvatarView(APIView):
         user.avatar_updated_at = timezone.now()
         user.save(update_fields=["avatar", "avatar_mime_type", "avatar_updated_at"])
         if previous and previous != user.avatar.name:
-            user.avatar.storage.delete(previous)
+            try:
+                user.avatar.storage.delete(previous)
+            except OSError:
+                # The database now points at the new avatar. A stale old file is
+                # preferable to failing the successful profile update on Windows
+                # when an antivirus/indexer temporarily holds the file open.
+                logger.warning("Could not remove replaced avatar file %s", previous, exc_info=True)
         return Response({"user": PublicUserSerializer(user).data}, status=status.HTTP_201_CREATED)
 
     def delete(self, request):
@@ -427,7 +436,12 @@ class AvatarView(APIView):
             user.avatar_mime_type = ""
             user.avatar_updated_at = None
             user.save(update_fields=["avatar", "avatar_mime_type", "avatar_updated_at"])
-            user.avatar.storage.delete(name)
+            try:
+                user.avatar.storage.delete(name)
+            except OSError:
+                # Profile state is already cleared. Leave cleanup to a later
+                # storage sweep rather than returning a 500 after success.
+                logger.warning("Could not remove deleted avatar file %s", name, exc_info=True)
         return Response({"user": PublicUserSerializer(user).data})
 
 
@@ -450,3 +464,53 @@ class AvatarFileView(APIView):
         response["Cache-Control"] = "public, max-age=86400"
         response["Content-Security-Policy"] = "default-src 'none'; img-src 'self'; sandbox"
         return response
+
+
+class MyIdentityVerificationCasesView(APIView):
+    """Submit or inspect a KYC workflow case without uploading identity documents here."""
+    permission_classes = [IsEmailVerified]
+
+    def get(self, request):
+        from .models import IdentityVerificationCase
+        rows = IdentityVerificationCase.objects.filter(user=request.user).order_by("applicant_type")
+        return Response([{
+            "id": str(row.pk), "applicant_type": row.applicant_type, "status": row.status,
+            "submitted_at": row.submitted_at, "reviewed_at": row.reviewed_at,
+            "review_reason": row.review_reason,
+        } for row in rows])
+
+    def post(self, request):
+        from .models import IdentityVerificationCase
+        if not getattr(settings, "KYC_PROVIDER_ENABLED", False):
+            return Response({"code": "kyc_provider_unavailable", "detail": "Identity verification submissions are not enabled until an approved secure provider is configured."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        applicant_type = str(request.data.get("applicant_type") or "").strip().lower()
+        evidence_reference = str(request.data.get("evidence_reference") or "").strip()
+        policy_version = str(request.data.get("policy_version") or "").strip()
+        accepted = request.data.get("declaration_accepted") is True
+        if applicant_type not in IdentityVerificationCase.ApplicantType.values:
+            raise ValidationError({"applicant_type": "Choose creator or investor."})
+        if not accepted:
+            raise ValidationError({"declaration_accepted": "You must accept the verification declaration."})
+        if not (8 <= len(evidence_reference) <= 160) or any(ch.isspace() for ch in evidence_reference):
+            raise ValidationError({"evidence_reference": "Provide an opaque reference from an approved secure verification provider. Do not submit document numbers, URLs or identity documents here."})
+        if not policy_version or len(policy_version) > 32:
+            raise ValidationError({"policy_version": "A valid verification policy version is required."})
+        case, _ = IdentityVerificationCase.objects.get_or_create(
+            user=request.user, applicant_type=applicant_type
+        )
+        if case.status == IdentityVerificationCase.Status.PENDING_REVIEW:
+            raise ValidationError({"status": "This verification case is already awaiting review."})
+        if case.status == IdentityVerificationCase.Status.PENDING_FINALIZATION:
+            raise ValidationError({"status": "This verification case is awaiting independent administrator finalization."})
+        if case.status == IdentityVerificationCase.Status.VERIFIED:
+            raise ValidationError({"status": "This verification case is already verified."})
+        case.status = IdentityVerificationCase.Status.PENDING_REVIEW
+        case.evidence_reference = evidence_reference
+        case.policy_version = policy_version
+        case.declaration_accepted_at = timezone.now()
+        case.submitted_at = timezone.now()
+        case.reviewed_by = None
+        case.reviewed_at = None
+        case.review_reason = ""
+        case.save()
+        return Response({"id": str(case.pk), "applicant_type": case.applicant_type, "status": case.status}, status=status.HTTP_202_ACCEPTED)

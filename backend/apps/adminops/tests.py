@@ -407,3 +407,31 @@ class SecurityEvidenceTests(TestCase):
                 evidence_id=evidence.pk, reviewer=unverified_reviewer, approve=True,
                 note="Reviewer email has not been verified",
             )
+
+
+class IdentityVerificationReviewTests(APITestCase):
+    def setUp(self):
+        from apps.accounts.models import IdentityVerificationCase
+        self.admin = verified(User.objects.create_superuser(email="kyc-final-admin@example.test", password="Strong-Admin-Password-123!"))
+        self.reviewer = verified(User.objects.create_user(email="kyc-reviewer@example.test", password="Strong-Reviewer-Password-123!"))
+        StaffRoleAssignment.objects.create(user=self.reviewer, role=StaffRoleAssignment.Role.VERIFICATION_REVIEWER, granted_by=self.admin, reason="KYC reviewer test setup")
+        self.applicant = verified(User.objects.create_user(email="kyc-applicant@example.test", password="Strong-Applicant-Password-123!"))
+        self.case = IdentityVerificationCase.objects.create(user=self.applicant, applicant_type="creator", status="pending_review", evidence_reference="provider-ref-123456", policy_version="2026-12", submitted_at=timezone.now())
+
+    def test_review_requires_independent_admin_finalization(self):
+        self.client.force_login(self.reviewer)
+        first = self.client.post(f"/api/v1/admin/identity-verification-cases/{self.case.pk}/review/", {"decision": "verified", "reason": "Evidence reference checked"}, format="json")
+        self.assertEqual(first.status_code, 200)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, "pending_finalization")
+        self.client.force_login(self.admin)
+        final = self.client.post(f"/api/v1/admin/identity-verification-cases/{self.case.pk}/review/", {"decision": "verified", "reason": "Independent final review complete"}, format="json")
+        self.assertEqual(final.status_code, 200)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, "verified")
+
+    def test_reviewer_cannot_finally_verify_own_case(self):
+        self.client.force_login(self.reviewer)
+        self.client.post(f"/api/v1/admin/identity-verification-cases/{self.case.pk}/review/", {"decision": "verified", "reason": "Evidence reference checked"}, format="json")
+        final = self.client.post(f"/api/v1/admin/identity-verification-cases/{self.case.pk}/review/", {"decision": "verified", "reason": "Attempt self finalization"}, format="json")
+        self.assertEqual(final.status_code, 403)

@@ -673,3 +673,77 @@ class AdminOrganizationEvidenceListView(APIView):
             "created_at": item.created_at.isoformat(),
             "file_url": f"/api/v1/organizations/{organization.pk}/evidence/{item.pk}/file/",
         } for item in rows], "count": rows.count()})
+
+
+class AdminIdentityVerificationCasesView(APIView):
+    """Reviewer queue and independent finalization for creator/investor KYC cases."""
+    permission_classes = [IsVerifiedAdminOrReviewer]
+
+    def get(self, request):
+        from apps.accounts.models import IdentityVerificationCase
+        qs = IdentityVerificationCase.objects.select_related("user", "reviewed_by").order_by("submitted_at")
+        state = request.query_params.get("status")
+        applicant_type = request.query_params.get("applicant_type")
+        if state:
+            qs = qs.filter(status=state)
+        if applicant_type:
+            qs = qs.filter(applicant_type=applicant_type)
+        return Response([{
+            "id": str(item.pk), "user_id": str(item.user_id),
+            "applicant_email": item.user.email,
+            "applicant_name": item.user.display_name,
+            "applicant_type": item.applicant_type, "status": item.status,
+            "submitted_at": item.submitted_at, "reviewed_at": item.reviewed_at,
+            "reviewed_by": item.reviewed_by.email if item.reviewed_by else None,
+            "evidence_reference_present": bool(item.evidence_reference),
+            "policy_version": item.policy_version,
+        } for item in qs[:200]])
+
+
+class AdminIdentityVerificationReviewView(APIView):
+    permission_classes = [IsVerifiedAdminOrReviewer]
+
+    @transaction.atomic
+    def post(self, request, case_id):
+        from apps.accounts.models import IdentityVerificationCase
+        case = get_object_or_404(
+            IdentityVerificationCase.objects.select_for_update(of=("self",)).select_related("user", "reviewed_by"),
+            pk=case_id,
+        )
+        decision = str(request.data.get("decision") or "").strip().lower()
+        reason = str(request.data.get("reason") or "").strip()
+        if len(reason) < 5:
+            raise ValidationError({"reason": "A review reason of at least 5 characters is required."})
+        if decision in {"changes_requested", "rejected"}:
+            if case.status != IdentityVerificationCase.Status.PENDING_REVIEW:
+                raise ValidationError({"decision": "Only a newly submitted case can receive this review decision."})
+            case.status = decision
+            case.reviewed_by = request.user
+            case.reviewed_at = timezone.now()
+            case.review_reason = reason
+            case.save(update_fields=("status", "reviewed_by", "reviewed_at", "review_reason", "updated_at"))
+            record_admin_audit(actor=request.user, action="identity_verification.reviewed", target_type="identity_verification_case", target_id=str(case.pk), reason=reason, metadata={"applicant_type": case.applicant_type, "decision": decision})
+            return Response({"id": str(case.pk), "status": case.status})
+        if decision != "verified":
+            raise ValidationError({"decision": "Choose verified, changes_requested or rejected."})
+        if case.status == IdentityVerificationCase.Status.PENDING_REVIEW:
+            if not case.evidence_reference:
+                raise ValidationError({"decision": "A secure evidence-provider reference is required before review."})
+            case.status = IdentityVerificationCase.Status.PENDING_FINALIZATION
+            case.reviewed_by = request.user
+            case.reviewed_at = timezone.now()
+            case.review_reason = reason
+            case.save(update_fields=("status", "reviewed_by", "reviewed_at", "review_reason", "updated_at"))
+            record_admin_audit(actor=request.user, action="identity_verification.evidence_reviewed", target_type="identity_verification_case", target_id=str(case.pk), reason=reason, metadata={"applicant_type": case.applicant_type, "decision": "pending_finalization"})
+            return Response({"id": str(case.pk), "status": case.status})
+        if case.status != IdentityVerificationCase.Status.PENDING_FINALIZATION:
+            raise ValidationError({"decision": "This case is not awaiting independent finalization."})
+        if not is_platform_administrator(request.user):
+            raise PermissionDenied("Only a platform administrator can finalize identity verification.")
+        if case.reviewed_by_id == request.user.pk:
+            raise PermissionDenied("A different administrator must finalize the case after evidence review.")
+        case.status = IdentityVerificationCase.Status.VERIFIED
+        case.review_reason = reason
+        case.save(update_fields=("status", "review_reason", "updated_at"))
+        record_admin_audit(actor=request.user, action="identity_verification.finalized", target_type="identity_verification_case", target_id=str(case.pk), reason=reason, metadata={"applicant_type": case.applicant_type, "decision": "verified"})
+        return Response({"id": str(case.pk), "status": case.status})

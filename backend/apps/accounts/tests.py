@@ -11,6 +11,7 @@ from rest_framework.test import APIClient, APITestCase
 
 from .models import EmailVerificationToken, StaffRoleAssignment
 from .permissions import user_has_staff_role
+from .product_roles import product_role_for_staff_grants
 from .session_management import public_session_id
 from apps.organizations.models import Organization, OrganizationAuditEvent, OrganizationMembership
 
@@ -495,3 +496,69 @@ class PasswordResetHonestyTests(APITestCase):
         boss = User.objects.get(email="boss@example.com")
         self.assertTrue(boss.is_staff and boss.is_superuser and boss.email_verified_at)
         self.assertTrue(boss.staff_role_assignments.filter(role="administrator", revoked_at__isnull=True).exists())
+
+
+class ProductRoleMappingTests(TestCase):
+    def test_product_staff_roles_map_to_existing_audited_capabilities(self):
+        self.assertEqual(
+            product_role_for_staff_grants({StaffRoleAssignment.Role.VERIFICATION_REVIEWER, StaffRoleAssignment.Role.FINANCE_REVIEWER}),
+            ["reviewer", "finance_admin"],
+        )
+
+    def test_unrelated_staff_roles_do_not_become_super_admin(self):
+        self.assertEqual(product_role_for_staff_grants({StaffRoleAssignment.Role.MODERATOR}), [])
+
+
+@override_settings(KYC_PROVIDER_ENABLED=True)
+class IdentityVerificationSubmissionTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="kyc-user@example.test", password=PASSWORD)
+        self.user.email_verified_at = timezone.now()
+        self.user.save(update_fields=("email_verified_at",))
+        self.client.force_login(self.user)
+
+    def test_submission_requires_declaration_and_opaque_evidence_reference(self):
+        response = self.client.post("/api/v1/auth/me/verification-cases/", {
+            "applicant_type": "creator", "evidence_reference": "provider-ref-123456",
+            "policy_version": "2026-12", "declaration_accepted": False,
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.client.get("/api/v1/auth/me/verification-cases/").data, [])
+
+    def test_creator_and_investor_cases_are_separate_and_pending(self):
+        payload = {"evidence_reference": "provider-ref-123456", "policy_version": "2026-12", "declaration_accepted": True}
+        creator = self.client.post("/api/v1/auth/me/verification-cases/", {**payload, "applicant_type": "creator"}, format="json")
+        investor = self.client.post("/api/v1/auth/me/verification-cases/", {**payload, "applicant_type": "investor"}, format="json")
+        self.assertEqual(creator.status_code, 202)
+        self.assertEqual(investor.status_code, 202)
+        self.assertEqual({row["applicant_type"] for row in self.client.get("/api/v1/auth/me/verification-cases/").data}, {"creator", "investor"})
+
+
+class IdentityVerificationFeatureFlagTests(APITestCase):
+    def test_investor_verification_status_is_scoped_to_the_signed_in_user(self):
+        from .models import IdentityVerificationCase
+        other = User.objects.create_user(email="other-investor@example.test", password=PASSWORD)
+        other.email_verified_at = timezone.now()
+        other.save(update_fields=("email_verified_at",))
+        IdentityVerificationCase.objects.create(
+            user=other, applicant_type="investor", status="pending_review",
+            evidence_reference="provider-ref-other-123", policy_version="2026-12",
+            submitted_at=timezone.now(),
+        )
+        self.client.force_login(self.user)
+        response = self.client.get("/api/v1/auth/me/verification-cases/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, [])
+
+    def test_submission_is_disabled_until_provider_is_configured(self):
+        from django.test import override_settings
+        user = User.objects.create_user(email="kyc-disabled@example.test", password=PASSWORD)
+        user.email_verified_at = timezone.now()
+        user.save(update_fields=("email_verified_at",))
+        self.client.force_login(user)
+        with override_settings(KYC_PROVIDER_ENABLED=False):
+            response = self.client.post("/api/v1/auth/me/verification-cases/", {
+                "applicant_type": "creator", "evidence_reference": "provider-ref-123456",
+                "policy_version": "2026-12", "declaration_accepted": True,
+            }, format="json")
+        self.assertEqual(response.status_code, 503)

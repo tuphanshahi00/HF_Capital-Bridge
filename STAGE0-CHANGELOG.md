@@ -33,3 +33,9 @@ The delivered source archive intentionally excludes:
 - `backend/private-media` contents (uploaded/private evidence and media; preserve a separate secure backup if these are needed)
 
 The source code, configuration, lockfiles, migrations, public assets, and project documentation are retained.
+
+## Stage 3 KYC workflow foundation
+- Added separate creator and investor identity-verification case records and APIs.
+- Added reviewer queue, audit events and independent administrator finalization.
+- KYC submission is feature-flagged off by default pending approved provider integration; no identity documents or national ID values are stored by this workflow.
+- See `docs/STAGE3_KYC_WORKFLOW_FOUNDATION.md` for scope and verification boundaries.

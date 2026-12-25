@@ -26,6 +26,7 @@ def env_csv(name: str, default: str = "") -> list[str]:
 
 
 DJANGO_ENV = os.getenv("DJANGO_ENV", "development").strip().lower()
+KYC_PROVIDER_ENABLED = os.getenv("KYC_PROVIDER_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
 DEBUG = env_bool("DEBUG", default=False)
 SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
 if not SECRET_KEY or SECRET_KEY.startswith("replace-this"):

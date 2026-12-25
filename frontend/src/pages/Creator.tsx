@@ -21,13 +21,24 @@ function Gate({ children }: { children: (id: string) => React.ReactNode }) {
   return <>{children(user.id)}</>;
 }
 
+type VerificationCase = { applicant_type: "creator" | "investor"; status: string; submitted_at?: string | null; review_reason?: string };
 function Dashboard() {
   const { data, loading, error } = useLoad(() => get<Campaign[]>("/campaigns/mine/"), []);
+  const kyc = useLoad(() => get<VerificationCase[]>("/auth/me/verification-cases/"), []);
+  const creatorKyc = kyc.data?.find((item) => item.applicant_type === "creator");
   return (
     <main className="page-top space">
       <header className="container page-head"><span className="eyebrow">Creator</span><h1 className="h1">My projects</h1>
         <Link to="/creator/new" className="btn btn-primary"><Plus size={16} /> Start a project</Link></header>
       <section className="container space-body stack">
+        <div className="panel stack">
+          <div className="panel-head"><div><b>Creator identity verification</b><small className="muted block">Required before a project can be published.</small></div><span className={`badge ${statusTone(creatorKyc?.status || "not_started")}`}>{(creatorKyc?.status || "not started").replace(/_/g, " ")}</span></div>
+          {kyc.loading && <p className="muted text-sm">Checking verification status…</p>}
+          {kyc.error && <p className="notice err">{kyc.error.message}</p>}
+          {!creatorKyc && <p className="muted text-sm">Identity verification has not been started. Secure provider onboarding is not enabled yet; you can prepare project drafts, but publication remains restricted until verification is completed.</p>}
+          {creatorKyc?.review_reason && <p className="muted text-sm">Reviewer note: {creatorKyc.review_reason}</p>}
+          {creatorKyc?.status === "pending_finalization" && <p className="muted text-sm">Your evidence review is complete and is awaiting independent administrator finalization.</p>}
+        </div>
         {loading && <div className="skeleton" style={{ height: 140 }} />}
         {error && <div className="notice err">{error.message}</div>}
         {data?.length === 0 && <div className="panel empty"><h3 className="h3">You haven't started a project yet</h3><p className="muted">Drafts are private until you submit them for review.</p><Link to="/creator/new" className="btn btn-primary">Start your first project</Link></div>}

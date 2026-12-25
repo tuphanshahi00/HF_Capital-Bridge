@@ -1,11 +1,12 @@
 import { Forbidden } from "../components/ErrorViews";
-import { ClipboardCheck, CreditCard, FileText, Flag, Lightbulb, LayoutDashboard, LifeBuoy, ScrollText, Users } from "lucide-react";
+import { ClipboardCheck, CreditCard, FileText, Flag, Lightbulb, LayoutDashboard, LifeBuoy, ScrollText, Users, ShieldCheck } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 import { useToast } from "../components/Toast";
 import { ApiError, get, post } from "../lib/api";
 import { dateLabel, npr } from "../lib/format";
 import { Link, navigate } from "../lib/router";
 import { useSession } from "../lib/session";
+import { canAccessAdminSection } from "../lib/adminAccess";
 import { useLoad } from "../lib/useLoad";
 import { PanelShell } from "./Dashboard";
 import { Donut } from "../components/dash/chartsLazy";
@@ -13,7 +14,7 @@ import { Card, CardHead, Kpi, Stagger, rise } from "../components/dash/ui";
 import { motion } from "framer-motion";
 
 const NAV: Array<[string, string, typeof Users]> = [
-  ["overview", "Overview", LayoutDashboard], ["review", "Review queue", ClipboardCheck], ["ideas", "All projects", Lightbulb], ["users", "Users", Users],
+  ["overview", "Overview", LayoutDashboard], ["review", "Review queue", ClipboardCheck], ["kyc", "Identity checks", ShieldCheck], ["ideas", "All projects", Lightbulb], ["users", "Users", Users],
   ["reports", "Reports", Flag], ["payments", "Payments", CreditCard], ["support", "Support", LifeBuoy], ["audit", "Audit log", ScrollText],
 ];
 type Row = Record<string, unknown>;
@@ -99,6 +100,37 @@ function Ideas() {
   );
 }
 
+type KycCase = { id: string; applicant_email: string; applicant_name?: string; applicant_type: "creator" | "investor"; status: string; submitted_at?: string; reviewed_by?: string | null; evidence_reference_present: boolean; policy_version: string };
+function IdentityChecks({ canFinalize, currentEmail }: { canFinalize: boolean; currentEmail: string }) {
+  const toast = useToast();
+  const { data, loading, error, reload } = useLoad(() => get<KycCase[]>("/admin/identity-verification-cases/"), []);
+  const [reason, setReason] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string>("");
+  const decide = async (item: KycCase, decision: "verified" | "changes_requested" | "rejected") => {
+    const note = (reason[item.id] || "").trim();
+    if (note.length < 5) { toast("Enter a review reason of at least 5 characters.", "err"); return; }
+    setBusy(item.id);
+    try {
+      const result = await post<{ status: string }>(`/admin/identity-verification-cases/${item.id}/review/`, { decision, reason: note });
+      toast(result.status === "pending_finalization" ? "Evidence review recorded. A different administrator must finalize this case." : "Verification decision recorded.", "ok");
+      reload();
+    } catch (e) { toast((e as Error).message, "err"); } finally { setBusy(""); }
+  };
+  if (loading) return <div className="skeleton" style={{ height: 180 }} />;
+  if (error) return <div className="notice err">{error instanceof ApiError && error.status === 403 ? "Your role cannot access identity verification." : error.message}</div>;
+  const rows = data || [];
+  if (!rows.length) return <div className="panel empty"><h3 className="h3">No identity checks yet</h3><p className="muted">Submitted creator and investor verification cases will appear here.</p></div>;
+  return <div className="stack">
+    <div className="notice">Identity documents are held by the approved verification provider, not this dashboard. This queue displays workflow metadata only.</div>
+    {rows.map((item) => <section className="panel stack" key={item.id}>
+      <div className="panel-head"><div><b>{item.applicant_name || item.applicant_email}</b><small className="muted block">{item.applicant_email} · {item.applicant_type} · {item.submitted_at ? dateLabel(item.submitted_at) : "Not submitted"}</small></div><span className={`badge ${TONE(item.status)}`}>{item.status.replace(/_/g, " ")}</span></div>
+      <div className="row-inline text-sm text-mute"><span>Provider reference: {item.evidence_reference_present ? "Present" : "Missing"}</span><span>Policy: {item.policy_version || "–"}</span>{item.reviewed_by && <span>Reviewed by: {item.reviewed_by}</span>}</div>
+      {item.status === "pending_review" && <><label className="field"><textarea placeholder=" " value={reason[item.id] || ""} onChange={(e) => setReason({ ...reason, [item.id]: e.target.value })} /><span>Evidence review reason</span></label><div className="row-inline"><button className="btn btn-primary btn-sm" disabled={busy === item.id} onClick={() => void decide(item, "verified")}>Pass to finalization</button><button className="btn btn-sm" disabled={busy === item.id} onClick={() => void decide(item, "changes_requested")}>Request changes</button><button className="btn btn-ghost btn-sm" disabled={busy === item.id} onClick={() => void decide(item, "rejected")}>Reject</button></div></>}
+      {item.status === "pending_finalization" && <><p className="muted text-sm">Independent administrator finalization required. The reviewer cannot finalize their own decision.</p>{canFinalize && item.reviewed_by?.toLowerCase() !== currentEmail.toLowerCase() ? <><label className="field"><textarea placeholder=" " value={reason[item.id] || ""} onChange={(e) => setReason({ ...reason, [item.id]: e.target.value })} /><span>Independent finalization reason</span></label><button className="btn btn-primary btn-sm" disabled={busy === item.id} onClick={() => void decide(item, "verified")}>Finalize as verified</button></> : <p className="muted text-sm">{!canFinalize ? "Your role cannot finalize identity checks." : "You performed the first review. A different administrator must finalize this case."}</p>}</>}
+    </section>)}
+  </div>;
+}
+
 function Payments() {
   const [t, setT] = useState<"payments" | "refunds" | "payouts">("payments");
   return (
@@ -114,14 +146,18 @@ function Payments() {
 
 export default function Admin({ tab }: { tab?: string }) {
   const { user, loading, isStaff } = useSession();
-  const current = NAV.some(([k]) => k === tab) ? (tab as string) : "overview";
+  const requested = NAV.some(([k]) => k === tab) ? (tab as string) : "overview";
+  const current = canAccessAdminSection(requested, user?.roles || [], !!user?.is_superuser) ? requested : "overview";
+  const visibleNav = NAV.filter(([key]) => canAccessAdminSection(key, user?.roles || [], !!user?.is_superuser));
   useEffect(() => { if (!loading && !user) navigate("/login?next=/admin"); }, [loading, user]);
+  useEffect(() => { if (!loading && user && requested !== current) navigate("/admin", { replace: true }); }, [loading, user, requested, current]);
   if (loading || !user) return <main className="dash"><div className="skeleton" style={{ height: 320, flex: 1, margin: 32 }} /></main>;
   if (!isStaff) return <Forbidden area="the admin panel" />;
   return (
-    <PanelShell title="Admin panel" nav={NAV} current={current} base="/admin" heading={current === "overview" ? "Admin overview" : undefined} subtitle="Platform operations for staff" actions={<Link to="/studio" className="hidden h-11 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-sm font-semibold text-ink sm:inline-flex"><FileText size={14} /> Content studio</Link>}>
+    <PanelShell title="Admin panel" nav={visibleNav} current={current} base="/admin" heading={current === "overview" ? "Admin overview" : undefined} subtitle="Platform operations for staff" actions={<Link to="/studio" className="hidden h-11 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-sm font-semibold text-ink sm:inline-flex"><FileText size={14} /> Content studio</Link>}>
       {current === "overview" && <Overview />}
       {current === "review" && <ReviewQueue />}
+      {current === "kyc" && <IdentityChecks canFinalize={!!user.is_superuser || (user.roles || []).includes("administrator")} currentEmail={user.email || ""} />}
       {current === "ideas" && <Ideas />}
       {current === "users" && <Data path="/admin/users/" empty="No users." cols={[["display_name", "Name"], ["email", "Email"], ["role", "Role"], ["email_verified", "Verified"], ["status", "Account", status]]} />}
       {current === "reports" && <Data path="/admin/reports/" empty="No open reports." cols={[["campaign_title", "Project"], ["reason", "Reason"], ["status", "Status", status], ["created_at", "Reported", date]]} />}

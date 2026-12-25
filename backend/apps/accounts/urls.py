@@ -11,6 +11,7 @@ urlpatterns = [
     path("login/", views.LoginView.as_view(), name="auth-login"),
     path("logout/", views.LogoutView.as_view(), name="auth-logout"),
     path("me/", views.CurrentUserView.as_view(), name="auth-me"),
+    path("me/verification-cases/", views.MyIdentityVerificationCasesView.as_view(), name="auth-my-verification-cases"),
     path("avatar/", views.AvatarView.as_view(), name="auth-avatar"),
     path("avatar/<uuid:user_id>/", views.AvatarFileView.as_view(), name="auth-avatar-file"),
     path("sessions/", views.ActiveSessionsView.as_view(), name="auth-sessions"),

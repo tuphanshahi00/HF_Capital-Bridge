@@ -6,6 +6,7 @@ from rest_framework.reverse import reverse
 
 from apps.accounts.models import User
 from apps.organizations.models import OrganizationMembership
+from .category_policy import is_campaign_model_available
 from .models import (
     Campaign,
     CampaignBudgetItem,
@@ -262,7 +263,7 @@ class CampaignSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         instance = self.instance
         model = attrs.get("campaign_model", getattr(instance, "campaign_model", Campaign.Model.DONATION))
-        if model in {Campaign.Model.LENDING, Campaign.Model.EQUITY}:
+        if not is_campaign_model_available(model):
             raise serializers.ValidationError({"campaign_model": "This model is disabled pending Nepal legal and provider review."})
         amount = attrs.get("goal_amount", getattr(instance, "goal_amount", None))
         if amount is not None and amount <= 0:

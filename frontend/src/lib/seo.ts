@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import seo from "../seo-routes.json";
 
 type Meta = { title: string; description: string; keywords?: string; image?: string; noindex?: boolean; jsonLd?: object };
-const PRIVATE = /^\/(dashboard|admin|account|backer|studio|login|register|forgot-password|reset-password|verify-email|creator|invitations)(\/|$)/;
+const PRIVATE = /^\/(dashboard|investor|admin|account|backer|studio|login|register|forgot-password|reset-password|verify-email|creator|invitations)(\/|$)/;
 
 function setMeta(attr: "name" | "property", key: string, value: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);

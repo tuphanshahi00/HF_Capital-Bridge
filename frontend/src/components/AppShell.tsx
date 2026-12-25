@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, ChevronDown, Compass, ExternalLink, HelpCircle, LogOut, Menu, Plus, Search, Settings, Shield, X, type LucideIcon } from "lucide-react";
+import { Bell, ChevronDown, Compass, ExternalLink, HelpCircle, LogOut, Menu, Plus, Search, Settings, Shield, Wallet, Lightbulb, X, type LucideIcon } from "lucide-react";
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { get } from "../lib/api";
 import { navigate, useRoute, Link } from "../lib/router";
@@ -15,7 +15,7 @@ const TourCtx = createContext<{ start: () => void }>({ start() {} });
 export const useTourControl = () => useContext(TourCtx);
 
 type Props = {
-  area: "member" | "admin" | "account";
+  area: "member" | "investor" | "admin" | "account";
   title: string; nav: ShellNav; current: string; base: string; subtitle?: string;
   /** Large heading in the header (defaults to the current section's name). */
   heading?: string; /** Small text on the right of the heading, such as a count. */ meta?: ReactNode;
@@ -39,6 +39,7 @@ function RailItem({ to, label, Icon, on, id, badge, tour }: { to: string; label:
 
 export function AppShell({ area, title, nav, current, base, subtitle, heading, meta, actions, children, tour, hold }: Props) {
   const { user, logout, isStaff } = useSession();
+  const homePath = area === "admin" ? "/admin" : area === "investor" ? "/investor" : "/dashboard";
   const { path } = useRoute();
   const toast = useToast();
   const [drawer, setDrawer] = useState(false);
@@ -52,7 +53,7 @@ export function AppShell({ area, title, nav, current, base, subtitle, heading, m
   const label = nav.find(([k]) => k === current)?.[1] || title;
   const top = nav.filter(([k]) => k !== "settings");
   const hasSettings = nav.some(([k]) => k === "settings");
-  const settingsTo = hasSettings ? `${base}/settings` : "/dashboard/settings";
+  const settingsTo = hasSettings ? `${base}/settings` : `${homePath}/settings`;
 
   useEffect(() => { setDrawer(false); setMenu(false); }, [path]);
   useEffect(() => {
@@ -89,7 +90,7 @@ export function AppShell({ area, title, nav, current, base, subtitle, heading, m
           {/* floating rail (desktop) */}
           <aside className="sticky top-3 z-40 ml-3 mt-3 hidden h-[calc(100vh-48px)] w-16 shrink-0 flex-col items-center justify-between self-start rounded-full border border-line bg-white py-3 lg:flex" aria-label="Sections">
             <div className="flex flex-col items-center gap-2">
-              <Link to={area === "admin" ? "/admin" : "/dashboard"} aria-label="Capital Bridge" className="mb-2 grid h-11 w-11 place-items-center rounded-full bg-mint"><img src="/symbol.svg" alt="" className="h-6 w-6 object-contain" /></Link>
+              <Link to={homePath} aria-label="Capital Bridge" className="mb-2 grid h-11 w-11 place-items-center rounded-full bg-mint"><img src="/symbol.svg" alt="" className="h-6 w-6 object-contain" /></Link>
               <nav className="flex flex-col items-center gap-2" data-tour="nav" aria-label={title}>
                 {top.map(([k, text, Icon]) => <RailItem key={k} to={`${base}/${k}`} label={text} Icon={Icon} on={current === k} id={`rail-${area}`} badge={k === "notifications" ? badge : 0} />)}
               </nav>
@@ -106,7 +107,7 @@ export function AppShell({ area, title, nav, current, base, subtitle, heading, m
               <>
                 <motion.div className="fixed inset-0 z-[90] bg-charcoal/40 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDrawer(false)} />
                 <motion.aside className="fixed inset-y-0 left-0 z-[95] flex w-[272px] max-w-[85vw] flex-col gap-1 rounded-r-3xl border-r border-line bg-white p-4 lg:hidden" aria-label="Sections" initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }} transition={{ duration: 0.28, ease: EASE }}>
-                  <div className="mb-3 flex items-center justify-between"><Link to={area === "admin" ? "/admin" : "/dashboard"} aria-label="Capital Bridge"><img src="/logo-horizontal.svg" alt="Capital Bridge" height={30} className="h-[30px]" /></Link><button className="grid h-9 w-9 place-items-center rounded-full border border-line" onClick={() => setDrawer(false)} aria-label="Close menu"><X size={16} /></button></div>
+                  <div className="mb-3 flex items-center justify-between"><Link to={homePath} aria-label="Capital Bridge"><img src="/logo-horizontal.svg" alt="Capital Bridge" height={30} className="h-[30px]" /></Link><button className="grid h-9 w-9 place-items-center rounded-full border border-line" onClick={() => setDrawer(false)} aria-label="Close menu"><X size={16} /></button></div>
                   {top.concat(hasSettings ? nav.filter(([k]) => k === "settings") : []).map(([k, text, Icon]) => {
                     const on = current === k;
                     return (
@@ -142,7 +143,7 @@ export function AppShell({ area, title, nav, current, base, subtitle, heading, m
                   <button type="submit" aria-label="Search" className="grid h-9 w-9 place-items-center rounded-full bg-charcoal text-white"><Search size={15} /></button>
                 </form>
                 {area === "member" && <Link to="/dashboard/ideas/new" data-tour="start" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-4 text-sm font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"><Plus size={15} /><span className="hidden sm:inline">Start a project</span></Link>}
-                <Link to={`${area === "admin" ? "/admin" : "/dashboard"}/notifications`} data-tour="bell" aria-label={`Notifications${badge ? `, ${badge} unread` : ""}`} className={`relative h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink ${area === "admin" ? "hidden" : "grid"}`}>
+                <Link to={`${homePath}/notifications`} data-tour="bell" aria-label={`Notifications${badge ? `, ${badge} unread` : ""}`} className={`relative h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink ${area === "admin" ? "hidden" : "grid"}`}>
                   <Bell size={17} />{badge > 0 && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-sage ring-2 ring-white" />}
                 </Link>
                 <div className="relative" ref={menuRef} data-tour="profile">
@@ -151,10 +152,12 @@ export function AppShell({ area, title, nav, current, base, subtitle, heading, m
                     {menu && (
                       <motion.div className="account-menu" role="menu" initial={{ opacity: 0, y: -8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>
                         <div className="account-id"><Avatar user={user} size={32} /><span><b>{user?.display_name || "Member"}</b><small>{user?.email}</small></span></div>
-                        <Link to="/dashboard/settings" role="menuitem"><Settings size={14} /> Settings</Link>
+                        <Link to={`${homePath}/settings`} role="menuitem"><Settings size={14} /> Settings</Link>
                         <Link to="/discover" role="menuitem"><Compass size={14} /> Browse projects</Link>
+                        {area === "member" && <Link to="/investor" role="menuitem"><Wallet size={14} /> Investor panel</Link>}
+                        {area === "investor" && <Link to="/dashboard" role="menuitem"><Lightbulb size={14} /> Creator dashboard</Link>}
                         {isStaff && <Link to="/admin" role="menuitem"><Shield size={14} /> Admin panel</Link>}
-                        <button role="menuitem" onClick={startTour}><HelpCircle size={14} /> Take the tour</button>
+                        {area === "member" && <button role="menuitem" onClick={startTour}><HelpCircle size={14} /> Take the tour</button>}
                         <button role="menuitem" onClick={async () => { setMenu(false); await logout(); navigate("/"); }}><LogOut size={14} /> Sign out</button>
                       </motion.div>
                     )}

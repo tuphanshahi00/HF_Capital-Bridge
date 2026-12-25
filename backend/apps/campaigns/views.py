@@ -738,6 +738,16 @@ class CampaignPublishView(APIView):
                 raise PermissionDenied()
             if campaign.status != Campaign.Status.APPROVED:
                 raise ValidationError("Only an approved campaign can be published.")
+            from apps.accounts.models import IdentityVerificationCase
+            creator_verification = IdentityVerificationCase.objects.filter(
+                user=campaign.creator,
+                applicant_type=IdentityVerificationCase.ApplicantType.CREATOR,
+                status=IdentityVerificationCase.Status.VERIFIED,
+            ).exists()
+            if not creator_verification:
+                raise ValidationError({
+                    "creator_verification": "Creator identity verification must be finalized before this project can be published."
+                })
             if not campaign.media_items.filter(kind=CampaignMedia.Kind.COVER).exists():
                 raise ValidationError("A campaign cover image is required before publication.")
             campaign.status = Campaign.Status.PUBLISHED

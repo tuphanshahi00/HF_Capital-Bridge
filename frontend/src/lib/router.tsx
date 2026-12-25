@@ -57,6 +57,7 @@ const TABLE: Array<[string, RegExp]> = [
   ["auth", /^\/(login|register|forgot-password|reset-password|verify-email)$/],
   ["account", /^\/account(?:\/([a-z]+))?$/],
   ["backer", /^\/backer(?:\/([a-z]+))?$/],
+  ["investor", /^\/investor(?:\/([a-z]+))?$/],
   ["dashboard", /^\/dashboard(?:\/([a-z]+)(?:\/([a-z0-9-]+))?)?$/],
   ["admin", /^\/admin(?:\/([a-z]+))?$/],
   ["creator", /^\/creator(?:\/([^/]+))?$/],

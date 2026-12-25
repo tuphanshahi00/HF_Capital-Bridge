@@ -83,6 +83,26 @@ class CampaignWorkflowTests(IsolatedCampaignMediaStorageMixin, APITestCase):
         self.campaign.refresh_from_db()
         self.assertEqual(self.campaign.status, Campaign.Status.SUBMITTED)
 
+    def test_creator_cannot_publish_without_finalized_creator_identity_verification(self):
+        from apps.accounts.models import IdentityVerificationCase
+        self.campaign.status = Campaign.Status.APPROVED
+        self.campaign.save(update_fields=["status"])
+        self.client.force_login(self.creator)
+        response = self.client.post(f"/api/v1/campaigns/{self.campaign.slug}/publish/", {}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("creator_verification", response.data)
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.status, Campaign.Status.APPROVED)
+
+        IdentityVerificationCase.objects.create(
+            user=self.creator, applicant_type=IdentityVerificationCase.ApplicantType.CREATOR,
+            status=IdentityVerificationCase.Status.VERIFIED,
+        )
+        response = self.client.post(f"/api/v1/campaigns/{self.campaign.slug}/publish/", {}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("creator_verification", response.data)
+        self.assertIn("cover", str(response.data).lower())
+
     def test_lending_and_equity_models_are_not_available_for_submission(self):
         from .serializers import CampaignSerializer
         for model in (Campaign.Model.LENDING, Campaign.Model.EQUITY):

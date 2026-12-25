@@ -109,3 +109,42 @@ class StaffRoleAssignment(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user.email}: {self.role}"
+
+
+class IdentityVerificationCase(models.Model):
+    """Minimal KYC workflow record; sensitive identity documents stay outside this app."""
+
+    class ApplicantType(models.TextChoices):
+        CREATOR = "creator", "Creator"
+        INVESTOR = "investor", "Investor / backer"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PENDING_REVIEW = "pending_review", "Pending review"
+        PENDING_FINALIZATION = "pending_finalization", "Pending independent finalization"
+        VERIFIED = "verified", "Verified"
+        CHANGES_REQUESTED = "changes_requested", "Changes requested"
+        REJECTED = "rejected", "Rejected"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="identity_verification_cases")
+    applicant_type = models.CharField(max_length=16, choices=ApplicantType.choices)
+    status = models.CharField(max_length=24, choices=Status.choices, default=Status.DRAFT)
+    evidence_reference = models.CharField(max_length=160, blank=True)
+    policy_version = models.CharField(max_length=32, blank=True)
+    declaration_accepted_at = models.DateTimeField(null=True, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(User, on_delete=models.PROTECT, null=True, blank=True, related_name="identity_cases_reviewed")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_reason = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "accounts_identity_verification_case"
+        ordering = ("-updated_at",)
+        constraints = [models.UniqueConstraint(fields=("user", "applicant_type"), name="uniq_identity_case_user_type")]
+        indexes = [models.Index(fields=("status", "submitted_at"), name="acct_identity_status_sub_idx")]
+
+    def __str__(self):
+        return f"{self.user_id} · {self.applicant_type} · {self.status}"
