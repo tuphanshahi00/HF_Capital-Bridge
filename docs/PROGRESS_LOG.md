@@ -38,3 +38,13 @@ The user confirmed that the Stage 7 targeted Windows backend suite (`apps.accoun
 - Documented backend runtime variables, frontend `VITE_API_BASE_URL`, same-site custom-domain requirements for cookie-based auth, CORS/CSRF configuration, health/API checks, and serverless storage limits.
 - Updated `frontend/.env.example` to show the API-origin build variable.
 - No payment, KYC provider, equity, or payout features enabled.
+
+## Stage 11 — Full platform integration and quality assurance
+
+- Audited frontend credentialed API requests, CSRF bootstrap/header handling, Django session cookie policy, environment allow-listed CORS/CSRF origins, role boundaries, campaign submission/review/publication gates, loading/error conventions, and responsive breakpoints.
+- Confirmed the split Vercel setup requires same-site custom domains for the current `SameSite=Lax` session cookies; unrelated `*.vercel.app` frontend/backend hosts are cross-site and are not considered a supported login setup without a separate tested auth design.
+- Added Node built-in tests for API origin/path validation and wired them into `frontend` npm scripts (`test:api`, and `test` now runs API tests plus TypeScript typecheck).
+- Added `scripts/verify-stage11.py` and `docs/STAGE11_FULL_PLATFORM_INTEGRATION_QA.md` with explicit pass/fail/not-run evidence and deployed-domain test steps.
+- Stage 11 static preflight: 20 passed, 0 failed. Stage 10 Vercel preflight: 12 passed, 0 failed. Frontend API-path tests: 5 passed, 0 failed. Python compileall and JSON validation passed.
+- Limitations: `npm ci` timed out after 300 seconds, so typecheck/build were not completed; Django is not installed in this environment, so backend tests were not rerun; live Vercel/browser/domain integration and physical-device responsive checks remain unverified. Previously user-confirmed Stage 7 targeted backend suite remains 120 passed, but Stage 8 core and full suite are still pending.
+- Payments, payouts, identity-provider submissions and equity transactions remain disabled.
