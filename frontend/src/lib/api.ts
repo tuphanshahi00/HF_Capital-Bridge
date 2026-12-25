@@ -1,4 +1,5 @@
 import { normalizeApiBaseUrl, normalizeApiPath } from "./apiPath.ts";
+import { apiErrorFields, apiErrorMessage } from "./apiErrors";
 
 const env = import.meta.env;
 let BASE = "";
@@ -19,27 +20,12 @@ export class ApiError extends Error {
   }
   /** Field-level messages from DRF, e.g. { slug: ["..."] }. */
   get fields(): Record<string, string> {
-    const out: Record<string, string> = {};
-    if (this.data && typeof this.data === "object" && !Array.isArray(this.data)) {
-      for (const [key, value] of Object.entries(this.data as Record<string, unknown>)) {
-        const text = Array.isArray(value) ? value.filter((v) => typeof v === "string").join(" ") : typeof value === "string" ? value : "";
-        if (text) out[key] = text;
-      }
-    }
-    return out;
+    return apiErrorFields(this.data);
   }
 }
 
 function readMessage(data: unknown, status: number): string {
-  const d = data as Record<string, unknown> | null;
-  const direct = d?.detail ?? d?.message ?? d?.error;
-  if (typeof direct === "string" && direct.trim()) return direct.trim().slice(0, 500);
-  if (Array.isArray(direct)) return direct.filter((i) => typeof i === "string").join(" ").slice(0, 500);
-  const flat = Object.entries(d || {}).flatMap(([key, value]) => {
-    const items = Array.isArray(value) ? value : [value];
-    return items.filter((v) => typeof v === "string").map((v) => (key === "non_field_errors" ? v : `${key.replace(/_/g, " ")}: ${v}`));
-  });
-  return flat.join(" ").slice(0, 500) || `Request failed (${status})`;
+  return apiErrorMessage(data, status);
 }
 
 async function parse(response: Response): Promise<unknown> {
@@ -89,7 +75,20 @@ export function csrfToken(force = false): Promise<string> {
 const TRANSIENT = new Set([502, 503, 504]);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** GETs are safe to repeat: one quiet retry covers a dropped database connection or a cold start. */
-export const get = async <T>(path: string): Promise<T> => {
+const inflight = new Map<string, Promise<unknown>>();
+/** Identical GETs running at the same time share one request. */
+export const get = <T>(path: string): Promise<T> => {
+  let p = inflight.get(path) as Promise<T> | undefined;
+  if (!p) {
+    const next = load<T>(path);
+    inflight.set(path, next);
+    const done = () => { if (inflight.get(path) === next) inflight.delete(path); };
+    next.then(done, done);
+    p = next;
+  }
+  return p;
+};
+const load = async <T>(path: string): Promise<T> => {
   try { return await request<T>(path); }
   catch (e) {
     if (e instanceof ApiError && (TRANSIENT.has(e.status) || e.status === 0)) { await wait(600); return request<T>(path); }
@@ -98,6 +97,7 @@ export const get = async <T>(path: string): Promise<T> => {
 };
 
 async function write<T>(method: string, path: string, json?: unknown, extra: Record<string, string> = {}): Promise<T> {
+  inflight.clear(); // never reuse a read that started before this write
   const send = async (force: boolean) => request<T>(path, { method, json, headers: { "X-CSRFToken": await csrfToken(force), ...extra } });
   try { const r = await send(false); if (/\/auth\/(login|logout|verify-email)/.test(path)) csrfCached = ""; return r; }
   catch (e) {

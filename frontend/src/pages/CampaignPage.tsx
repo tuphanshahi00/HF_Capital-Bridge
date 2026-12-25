@@ -75,6 +75,11 @@ function Stats({ c }: { c: Campaign }) {
       toast(following ? "Unfollowed." : "You'll get updates from this project.", "ok"); follows.reload();
     } catch (e) { toast((e as Error).message, "err"); }
   };
+  const message = async () => {
+    if (!user) { navigate("/login"); return; }
+    try { const r = await post<{ id: string }>("/messages/", { campaign_id: c.id }); navigate(`/dashboard/messages/${r.id}`); }
+    catch (e) { toast((e as Error).message, "err"); }
+  };
   const open = !!opts?.checkout_enabled;
   return (
     <div className="pstats">
@@ -87,6 +92,7 @@ function Stats({ c }: { c: Campaign }) {
         : <button className="btn btn-primary btn-lg full" disabled>Back this project</button>}
       {!open && <p className="pnote"><Lock size={12} /> {opts?.message || "Backing isn't open yet. Payment providers are still being verified."}</p>}
       <ul className="p-assure"><li><ShieldCheck size={13} /> Reviewed before launch</li><li><Bell size={13} /> Updates sent to followers</li><li><Gift size={13} /> Rewards and delivery dates shown up front</li></ul>
+      {!c.demo && String(c.creator) !== String(user?.id) && <button className="btn full" onClick={message}>Message innovator</button>}
       <button className="btn full" onClick={toggle} disabled={c.demo}>{following ? <><BellOff size={14} /> Following</> : <><Bell size={14} /> Remind me / follow</>}</button>
     </div>
   );

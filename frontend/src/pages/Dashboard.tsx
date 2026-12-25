@@ -1,5 +1,6 @@
-import { ArrowRight, Bell, Check, CheckCheck, Compass, HelpCircle, Heart, Lightbulb, LayoutDashboard, Package, Plus, Receipt, Search, Settings, Wallet } from "lucide-react";
+import { ArrowRight, Bell, Check, CheckCheck, Compass, HelpCircle, Heart, Lightbulb, LayoutDashboard, MessageSquare, Package, Plus, Receipt, Search, Settings, Wallet } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
+import { Messages } from "../components/Messages";
 import { Settings as SettingsPage } from "../components/Settings";
 import { AppShell, ShellNav } from "../components/AppShell";
 import { WelcomeSplash } from "../components/WelcomeSplash";
@@ -26,7 +27,7 @@ const rows = <T,>(r: T[] | { results?: T[] }) => (Array.isArray(r) ? r : r.resul
 const STATUS_TONE = (s: string) => (["published", "active", "approved", "succeeded", "delivered", "completed"].includes(s) ? "ok" : ["rejected", "failed", "cancelled", "suspended"].includes(s) ? "bad" : ["draft", "changes_requested", "pending", "created"].includes(s) ? "warn" : "info");
 
 export const NAV: ShellNav = [
-  ["overview", "Overview", LayoutDashboard], ["ideas", "My projects", Lightbulb], ["backing", "Backing", Receipt],
+  ["overview", "Overview", LayoutDashboard], ["ideas", "My projects", Lightbulb], ["messages", "Messages", MessageSquare], ["backing", "Backing", Receipt],
   ["preorders", "Pre-orders", Package], ["following", "Following", Heart], ["notifications", "Notifications", Bell], ["settings", "Settings", Settings],
 ];
 
@@ -44,6 +45,7 @@ function monthly(list: Contribution[]) {
   return out;
 }
 const HEADINGS: Record<string, [string, string]> = {
+  messages: ["Messages", "Talk with innovators and investors"],
   ideas: ["My projects", "Where your projects stand"], backing: ["Backing", "Everything you have contributed"], preorders: ["Pre-orders", "Your orders and their delivery status"],
   following: ["Following", "Projects you are keeping up with"], notifications: ["Notifications", "Updates from projects you follow"], settings: ["Settings", "Profile, security and preferences"],
 };
@@ -162,7 +164,7 @@ export default function Dashboard({ tab, sub }: { tab?: string; sub?: string }) 
   const follows = useLoad(async () => (user ? rows(await get<Follow[] | { results: Follow[] }>("/community/follows/")) : []), [user?.id]);
   const notes = useLoad(async () => (verified ? await get<{ results: Note[]; unread_count: number }>("/community/notifications/") : { results: [], unread_count: 0 }), [user?.id, verified]);
   const contribs = useLoad(async () => (verified ? rows(await get<Contribution[] | { results: Contribution[] }>("/payments/contributions/")) : []), [user?.id, verified]);
-  const orders = useLoad(async () => (verified ? rows(await get<Order[] | { results: Order[] }>("/fulfilment/backer/orders/")) : []), [user?.id, verified]);
+  const orders = useLoad(async () => (verified && current === "preorders" ? rows(await get<Order[] | { results: Order[] }>("/fulfilment/backer/orders/")) : null), [user?.id, verified, current === "preorders"]);
   const pay = useLoad(() => get<PayOptions>("/payments/options/"), []);
 
   if (loading || !user) return <main className="app-boot"><span className="spin" /></main>;
@@ -182,8 +184,10 @@ export default function Dashboard({ tab, sub }: { tab?: string; sub?: string }) 
       {!verified && <div className="notice warn-note">Verify your email to start projects and receive notifications. <Link to="/account" className="link-arrow">Open settings</Link></div>}
       {paymentsOff && (current === "backing" || current === "preorders" || current === "overview") && <div className="notice">{pay.data?.message || "Online payments are not enabled yet, so backing a project and pre-ordering are not open."}</div>}
 
-      {current === "overview" && <Overview first={first} ideas={ideas.data || []} contribs={contribs.data || []} follows={follows.data || []} notes={notes.data?.results || []} verified={verified} />}
+      {current === "overview" && (ideas.loading || contribs.loading || follows.loading) && <div className="page-loading"><span className="spin" /></div>}
+      {current === "overview" && !(ideas.loading || contribs.loading || follows.loading) && <Overview first={first} ideas={ideas.data || []} contribs={contribs.data || []} follows={follows.data || []} notes={notes.data?.results || []} verified={verified} />}
 
+      {current === "messages" && (verified ? <Messages id={sub} /> : <p className="muted">Verify your email to use messages.</p>)}
       {current === "settings" && <SettingsPage sub={sub} />}
       {current === "ideas" && sub === "new" && <NewProject />}
       {current === "ideas" && sub && sub !== "new" && <ProjectEditor key={sub} slug={sub} onTitle={(t) => setEditTitle(t)} />}

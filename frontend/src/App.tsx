@@ -73,12 +73,23 @@ function useSiteMotion(path: string) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("rv-in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px 240px 0px", threshold: 0.08 });
     const seen = new WeakSet<Element>();
-    const scan = () => document.querySelectorAll(REVEAL).forEach((el) => {
+    const scan = (root: ParentNode = document) => {
+      if (root instanceof Element && root.matches(REVEAL)) observe(root);
+      root.querySelectorAll?.(REVEAL).forEach(observe);
+    };
+    const observe = (el: Element) => {
       if (seen.has(el) || el.closest("[style*='opacity']")) return;
       seen.add(el); el.classList.add("rv"); io.observe(el);
-    });
-    const t = window.setTimeout(scan, 60);
-    const mo = new MutationObserver(() => scan()); mo.observe(document.getElementById("main") || document.body, { childList: true, subtree: true });
+    };
+    const t = window.setTimeout(() => scan(), 60);
+    let scanFrame = 0;
+    const mo = new MutationObserver((records) => {
+      // Only inspect newly inserted subtrees; avoid rescanning the entire page
+      // for every text/style mutation produced by animated components.
+      const roots = records.flatMap((record) => Array.from(record.addedNodes)).filter((node): node is Element => node instanceof Element);
+      if (!roots.length || scanFrame) return;
+      scanFrame = requestAnimationFrame(() => { scanFrame = 0; roots.forEach((root) => scan(root)); });
+    }); mo.observe(document.getElementById("main") || document.body, { childList: true, subtree: true });
     let frame = 0;
     const spot = (e: PointerEvent) => {
       const el = (e.target as Element | null)?.closest?.(".spot, .panel, .step-card, .ccard, .jcard, .cat-tile");
@@ -90,7 +101,7 @@ function useSiteMotion(path: string) {
       });
     };
     window.addEventListener("pointermove", spot, { passive: true });
-    return () => { clearTimeout(t); io.disconnect(); mo.disconnect(); window.removeEventListener("pointermove", spot); };
+    return () => { clearTimeout(t); if (scanFrame) cancelAnimationFrame(scanFrame); io.disconnect(); mo.disconnect(); window.removeEventListener("pointermove", spot); };
   }, [path]);
 }
 

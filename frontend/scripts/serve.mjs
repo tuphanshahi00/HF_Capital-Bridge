@@ -3,8 +3,9 @@
 import http from "node:http";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const dist = new URL("../dist/", import.meta.url).pathname;
+const dist = fileURLToPath(new URL("../dist/", import.meta.url)); // Windows-safe
 const port = Number(process.env.PORT || 5173);
 const backend = new URL(process.env.BACKEND_URL || "http://127.0.0.1:8000");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".webmanifest": "application/manifest+json", ".xml": "application/xml", ".txt": "text/plain; charset=utf-8" };
@@ -22,11 +23,12 @@ function send(req, res, file, status = 200) {
   let enc = "";
   if (accept.includes("br") && existsSync(`${file}.br`)) enc = ".br"; else if (accept.includes("gzip") && existsSync(`${file}.gz`)) enc = ".gz";
   const target = file + enc;
-  const hashed = file.includes("/assets/");
+  const web = file.replaceAll("\\", "/");
+  const hashed = web.includes("/assets/");
   const headers = {
     "content-type": TYPES[ext] || "application/octet-stream",
     "content-length": statSync(target).size,
-    "cache-control": hashed || file.includes("/bg/") ? "public, max-age=31536000, immutable" : ext === ".html" ? "no-cache" : "public, max-age=86400",
+    "cache-control": hashed || web.includes("/bg/") ? "public, max-age=31536000, immutable" : ext === ".html" ? "no-cache" : "public, max-age=86400",
     vary: "Accept-Encoding",
     "x-content-type-options": "nosniff",
   };

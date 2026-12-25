@@ -7,7 +7,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 export function WelcomeSplash({ name, first, onDone }: { name: string; first: boolean; onDone: () => void }) {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(true);
-  const total = reduce ? 700 : 3200;
+  const total = reduce ? 700 : 1400;
   useEffect(() => {
     const t = window.setTimeout(() => setOpen(false), total);
     const k = (e: KeyboardEvent) => { if (e.key === "Escape" || e.key === "Enter") setOpen(false); };

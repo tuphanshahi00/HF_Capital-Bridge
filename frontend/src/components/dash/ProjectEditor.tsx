@@ -162,7 +162,11 @@ export function ProjectEditor({ slug, basePath = "/dashboard/ideas", onTitle }: 
     setBusy(true); setMissing({});
     try { await post(`/campaigns/${slug}/submit/`, { confirm_accuracy: true }); toast("Submitted for review.", "ok"); reload(); }
     catch (e) {
-      if (e instanceof ApiError) { const sr = (e.data as { submission_requirements?: Record<string, string> })?.submission_requirements; if (sr) setMissing(sr); toast(sr ? "A few things are still missing." : e.message, "err"); }
+      if (e instanceof ApiError) {
+        const sr = (e.data as { submission_requirements?: Record<string, string> })?.submission_requirements;
+        setMissing(sr || e.fields);
+        toast(sr ? "A few things are still missing." : e.message, "err");
+      }
     } finally { setBusy(false); }
   };
   const publishProject = async () => {
@@ -180,7 +184,22 @@ export function ProjectEditor({ slug, basePath = "/dashboard/ideas", onTitle }: 
     catch (e) { toast((e as Error).message, "err"); } finally { setBusy(false); }
   };
   const covers = data.media.filter((m) => m.kind === "cover");
-  const checks: Array<[string, boolean]> = [["Title and summary", !!data.title && !!data.short_description], ["Story", !!data.story], ["Cover image", covers.length > 0], ["Budget line(s)", data.budget_items.length > 0], ["Milestone(s)", data.milestones.length > 0], ...(isReward ? [["Reward tier(s)", (data.reward_tiers || []).length > 0] as [string, boolean]] : []), ["Beneficiary consent", !!data.beneficiary_consent], ["Private evidence", (evidence.data?.length || 0) > 0]];
+  const budgetTotal = data.budget_items.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const hasBeneficiaryEvidence = (evidence.data || []).some((item) =>
+    ["beneficiary_authority", "beneficiary_consent"].includes(item.evidence_type) && ["pending", "verified"].includes(item.status),
+  );
+  const checks: Array<[string, boolean]> = [
+    ["Title and summary", !!data.title?.trim() && !!data.short_description?.trim()],
+    ["Story", !!data.story?.trim()],
+    ["Positive funding goal", Number(data.goal_amount) > 0],
+    ["Beneficiary and relationship", !!data.beneficiary_name?.trim() && !!data.beneficiary_relationship?.trim()],
+    ["Cover image", covers.length > 0],
+    ["Budget line(s) within goal", data.budget_items.length > 0 && budgetTotal <= Number(data.goal_amount)],
+    ["Milestone(s)", data.milestones.length > 0],
+    ...(isReward ? [["Active reward tier(s)", (data.reward_tiers || []).some((tier) => tier.is_active)] as [string, boolean]] : []),
+    ["Beneficiary consent", !!data.beneficiary_consent],
+    ["Private beneficiary evidence", hasBeneficiaryEvidence],
+  ];
   const done = checks.filter(([, ok]) => ok).length;
 
   return (
@@ -278,7 +297,7 @@ export function ProjectEditor({ slug, basePath = "/dashboard/ideas", onTitle }: 
               <ul className="m-0 grid list-none gap-2 p-0">{checks.map(([l, ok]) => <li key={l} className={`flex items-center gap-2.5 text-sm ${ok ? "text-ink" : "text-mute"}`}><span className={`grid h-5 w-5 place-items-center rounded-full ${ok ? "bg-forest text-white" : "border border-line"}`}>{ok && <Check size={12} />}</span>{l}</li>)}</ul>
               {Object.keys(missing).length > 0 && <div className="rounded-2xl bg-[var(--accent-danger-soft)] p-4 text-sm text-[var(--accent-danger)]">{Object.entries(missing).map(([k, v]) => <p key={k} className="m-0"><b>{k.replace(/_/g, " ")}:</b> {v}</p>)}</div>}
               <label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} disabled={locked} /> I confirm the information is accurate.</label>
-              <div><button className={primary} disabled={busy || locked || !confirm} onClick={submit}><Send size={15} /> Submit for review</button></div>
+              <div><button className={primary} disabled={busy || locked || !confirm || done !== checks.length} onClick={submit}><Send size={15} /> Submit for review</button></div>
             </>)}
           </Card>
           {(() => { const i = steps.indexOf(step), prev = steps[i - 1], next = steps[i + 1]; return (

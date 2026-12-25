@@ -20,22 +20,31 @@ type Session = {
 };
 
 const Ctx = createContext<Session | null>(null);
+// React Strict Mode intentionally replays mount effects in development. Share
+// the bootstrap request so that replay does not double-hit /auth/me/.
+let sessionRefreshInFlight: Promise<User | null> | null = null;
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async () => {
-    try {
-      const data = await get<{ user: User }>("/auth/me/");
-      setUser(data.user);
-      return data.user;
-    } catch {
-      setUser(null);
-      return null;
-    } finally {
-      setLoading(false);
-    }
+  const refresh = useCallback(() => {
+    if (sessionRefreshInFlight) return sessionRefreshInFlight;
+    const request = (async (): Promise<User | null> => {
+      try {
+        const data = await get<{ user: User }>("/auth/me/");
+        setUser(data.user);
+        return data.user;
+      } catch {
+        setUser(null);
+        return null;
+      } finally {
+        setLoading(false);
+        sessionRefreshInFlight = null;
+      }
+    })();
+    sessionRefreshInFlight = request;
+    return request;
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);

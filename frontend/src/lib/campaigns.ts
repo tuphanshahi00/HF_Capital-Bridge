@@ -5,7 +5,7 @@ export type Tier = { id: string; title: string; description: string; amount: str
 export type Campaign = {
   id: string; slug: string; title: string; short_description: string; story: string; category: string; country: string; location: string;
   beneficiary_name: string; goal_amount: string; currency: string; deadline: string | null; status: string; campaign_model: string;
-  creator_name: string; payment_eligibility: string; featured: boolean; published_at: string | null; created_at: string;
+  creator?: string; creator_name: string; payment_eligibility: string; featured: boolean; published_at: string | null; created_at: string;
   confirmed_amount_raised: string | null; confirmed_supporter_count: number | null;
   budget_items: { id: string; label: string; amount: string; details: string }[];
   milestones: { id: string; title: string; due_date: string | null; description: string }[];
@@ -17,10 +17,34 @@ export type CampaignUpdate = { id: string; title: string; body: string; is_publi
 
 export const CATEGORIES = ["education", "health", "community", "environment", "livelihood", "arts", "emergency", "technology"] as const;
 
+// Share identical public-list requests across homepage sections and short navigations.
+// A short TTL avoids refetching the same list three times during one page render,
+// while keeping public campaign data reasonably fresh.
+const campaignListCache = new Map<string, { expiresAt: number; data: Campaign[] }>();
+const campaignListInFlight = new Map<string, Promise<Campaign[]>>();
+const CAMPAIGN_LIST_TTL_MS = 15_000;
+
 export const listCampaigns = (params: Record<string, string> = {}) => {
-  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v));
-  return get<Campaign[]>(`/campaigns/${q.toString() ? `?${q}` : ""}`);
+  const normalized = { ...params };
+  if (normalized.sort === "newest") delete normalized.sort; // API default is newest.
+  const q = new URLSearchParams(Object.entries(normalized).filter(([, v]) => v).sort(([a], [b]) => a.localeCompare(b)));
+  const path = `/campaigns/${q.toString() ? `?${q}` : ""}`;
+  const cached = campaignListCache.get(path);
+  if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.data);
+  const pending = campaignListInFlight.get(path);
+  if (pending) return pending;
+  const request = get<Campaign[]>(path).then((data) => {
+    campaignListCache.set(path, { data, expiresAt: Date.now() + CAMPAIGN_LIST_TTL_MS });
+    return data;
+  }).finally(() => campaignListInFlight.delete(path));
+  campaignListInFlight.set(path, request);
+  return request;
 };
+
+/** Clear the short-lived public list cache after a successful campaign mutation. */
+export function invalidateCampaignListCache() {
+  campaignListCache.clear();
+}
 export const getCampaign = (slug: string) => get<Campaign>(`/campaigns/${encodeURIComponent(slug)}/`);
 export const getUpdates = (slug: string) => get<CampaignUpdate[]>(`/campaigns/${encodeURIComponent(slug)}/updates/`);
 
