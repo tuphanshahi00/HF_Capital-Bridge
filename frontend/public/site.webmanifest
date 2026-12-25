@@ -1,0 +1,13 @@
+{
+  "name": "Capital Bridge",
+  "short_name": "Capital Bridge",
+  "description": "Crowdfunding platform for Nepal",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000B2D",
+  "theme_color": "#000B2D",
+  "icons": [
+    { "src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
