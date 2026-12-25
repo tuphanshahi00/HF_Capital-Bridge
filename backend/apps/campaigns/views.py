@@ -644,7 +644,7 @@ class CampaignReviewQueueView(generics.ListAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        is_admin = user_has_staff_role(user, "administrator")
+        is_admin = bool(user.is_superuser or user_has_staff_role(user, "administrator"))
         if not (is_admin or user_has_staff_role(user, "verification_reviewer")):
             raise PermissionDenied()
         queue = _campaign_queryset().filter(status__in=[Campaign.Status.SUBMITTED, Campaign.Status.UNDER_REVIEW])
@@ -662,7 +662,7 @@ class CampaignReviewAssignmentView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsEmailVerified]
 
     def post(self, request, slug):
-        if not user_has_staff_role(request.user, "administrator"):
+        if not (request.user.is_superuser or user_has_staff_role(request.user, "administrator")):
             raise PermissionDenied("Only platform administrators can assign verification cases.")
         serializer = ReviewAssignmentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

@@ -535,6 +535,14 @@ class IdentityVerificationSubmissionTests(APITestCase):
 
 
 class IdentityVerificationFeatureFlagTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="signed-in-investor@example.test",
+            password=PASSWORD,
+        )
+        self.user.email_verified_at = timezone.now()
+        self.user.save(update_fields=("email_verified_at",))
+
     def test_investor_verification_status_is_scoped_to_the_signed_in_user(self):
         from .models import IdentityVerificationCase
         other = User.objects.create_user(email="other-investor@example.test", password=PASSWORD)
@@ -549,6 +557,32 @@ class IdentityVerificationFeatureFlagTests(APITestCase):
         response = self.client.get("/api/v1/auth/me/verification-cases/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, [])
+
+    def test_investor_can_see_only_their_own_verification_case(self):
+        from .models import IdentityVerificationCase
+        own_case = IdentityVerificationCase.objects.create(
+            user=self.user,
+            applicant_type="investor",
+            status="pending_review",
+            evidence_reference="provider-ref-own-123456",
+            policy_version="2026-12",
+            submitted_at=timezone.now(),
+        )
+        IdentityVerificationCase.objects.create(
+            user=User.objects.create_user(email="another-investor@example.test", password=PASSWORD),
+            applicant_type="investor",
+            status="pending_review",
+            evidence_reference="provider-ref-other-654321",
+            policy_version="2026-12",
+            submitted_at=timezone.now(),
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get("/api/v1/auth/me/verification-cases/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(str(response.data[0]["id"]), str(own_case.id))
 
     def test_submission_is_disabled_until_provider_is_configured(self):
         from django.test import override_settings

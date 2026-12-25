@@ -1,6 +1,9 @@
 from io import StringIO
+from unittest.mock import patch
 
 from django.core.management import call_command
+from django.db import DatabaseError
+from django.http import HttpResponse
 from django.core.management.base import CommandError
 from django.test import TestCase
 from django.urls import reverse
@@ -17,10 +20,31 @@ class HealthEndpointTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
 
-    def test_readiness_endpoint_reports_database_available(self):
+    def test_readiness_endpoint_reports_database_and_cache_available(self):
         response = self.client.get(reverse("health-ready"))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "ok", "database": "available"})
+        self.assertEqual(
+            response.json(),
+            {"status": "ok", "database": "available", "cache": "available"},
+        )
+
+    @patch("apps.core.views.connection.cursor", side_effect=DatabaseError("database unavailable"))
+    def test_readiness_endpoint_returns_503_when_database_is_unavailable(self, _cursor):
+        response = self.client.get(reverse("health-ready"))
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.json(),
+            {"status": "not_ready", "database": "unavailable", "cache": "available"},
+        )
+
+    @patch("apps.core.views.cache.set", side_effect=RuntimeError("cache unavailable"))
+    def test_readiness_endpoint_returns_503_when_cache_is_unavailable(self, _cache_set):
+        response = self.client.get(reverse("health-ready"))
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.json(),
+            {"status": "not_ready", "database": "available", "cache": "unavailable"},
+        )
 
 
 class DatabaseConnectionCommandTests(TestCase):
@@ -31,8 +55,7 @@ class DatabaseConnectionCommandTests(TestCase):
         self.assertIn("not PostgreSQL", str(raised.exception))
 
 
-from django.http import HttpResponse
-from django.test import SimpleTestCase, RequestFactory
+from django.test import RequestFactory, SimpleTestCase
 from .middleware import ResponseTimingMiddleware
 
 

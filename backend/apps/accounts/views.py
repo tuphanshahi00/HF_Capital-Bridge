@@ -425,7 +425,7 @@ class AvatarView(APIView):
                 # The database now points at the new avatar. A stale old file is
                 # preferable to failing the successful profile update on Windows
                 # when an antivirus/indexer temporarily holds the file open.
-                logger.warning("Could not remove replaced avatar file %s", previous, exc_info=True)
+                logger.warning("Could not remove replaced avatar file %s; deferred cleanup is required", previous)
         return Response({"user": PublicUserSerializer(user).data}, status=status.HTTP_201_CREATED)
 
     def delete(self, request):
@@ -441,7 +441,7 @@ class AvatarView(APIView):
             except OSError:
                 # Profile state is already cleared. Leave cleanup to a later
                 # storage sweep rather than returning a 500 after success.
-                logger.warning("Could not remove deleted avatar file %s", name, exc_info=True)
+                logger.warning("Could not remove deleted avatar file %s; deferred cleanup is required", name)
         return Response({"user": PublicUserSerializer(user).data})
 
 

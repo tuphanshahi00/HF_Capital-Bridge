@@ -75,7 +75,10 @@ def can_view_campaign_draft(user, campaign):
 
 
 def can_review_campaign(user, campaign):
-    if user_has_staff_role(user, "administrator"):
+    # Keep object-level review permissions aligned with the admin panel's
+    # platform-administrator semantics: verified superusers are administrators
+    # even when they do not have a separate StaffRoleAssignment row.
+    if user and user.is_authenticated and user.is_active and (user.is_superuser or user_has_staff_role(user, "administrator")):
         return True
     if not user_has_staff_role(user, "verification_reviewer"):
         return False

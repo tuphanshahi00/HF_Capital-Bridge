@@ -327,6 +327,38 @@ class CampaignWorkflowTests(IsolatedCampaignMediaStorageMixin, APITestCase):
         self.assertEqual(other_queue.status_code, 200)
         self.assertEqual(len(other_queue.data), 0)
 
+    def test_superuser_without_staff_grant_can_administer_campaign_review(self):
+        from apps.accounts.models import StaffRoleAssignment
+        platform_admin = mark_email_verified(User.objects.create_superuser(
+            email="superuser-no-grant@example.test", password="Very-Strong-Test-Password-123!"
+        ))
+        reviewer = mark_email_verified(User.objects.create_user(
+            email="reviewer-superuser-flow@example.test", password="Very-Strong-Test-Password-123!"
+        ))
+        StaffRoleAssignment.objects.create(
+            user=reviewer, role=StaffRoleAssignment.Role.VERIFICATION_REVIEWER,
+            granted_by=platform_admin, reason="Test reviewer",
+        )
+        self.campaign.status = Campaign.Status.SUBMITTED
+        self.campaign.save(update_fields=["status"])
+
+        self.client.force_login(platform_admin)
+        queue = self.client.get("/api/v1/campaigns/review-queue/")
+        self.assertEqual(queue.status_code, 200)
+        self.assertEqual(len(queue.data), 1)
+        assignment = self.client.post(
+            f"/api/v1/campaigns/{self.campaign.slug}/review-assignment/",
+            {"reviewer_id": str(reviewer.pk), "note": "Assigned by platform superuser"},
+            format="json",
+        )
+        self.assertEqual(assignment.status_code, 200)
+        decision = self.client.post(
+            f"/api/v1/campaigns/{self.campaign.slug}/review/",
+            {"decision": "changes_requested", "note": "Please clarify the beneficiary plan."},
+            format="json",
+        )
+        self.assertEqual(decision.status_code, 200)
+
     def test_non_assignee_cannot_decide_assigned_case(self):
         from apps.accounts.models import StaffRoleAssignment
         admin = mark_email_verified(User.objects.create_superuser(email="admin-scope@example.test", password="Very-Strong-Test-Password-123!"))

@@ -9,9 +9,13 @@ def main() -> None:
     # DATABASE_URL (which may point at shared Neon infrastructure). Explicitly
     # supplied DJANGO_SETTINGS_MODULE still takes precedence for advanced use.
     if "DJANGO_SETTINGS_MODULE" not in os.environ:
+        is_test_run = len(sys.argv) > 1 and sys.argv[1] == "test"
+        is_production_runtime = os.getenv("DJANGO_ENV", "development").strip().lower() == "production"
         default_settings = (
             "config.settings.test"
-            if len(sys.argv) > 1 and sys.argv[1] == "test"
+            if is_test_run
+            else "config.settings.production"
+            if is_production_runtime
             else "config.settings.development"
         )
         os.environ["DJANGO_SETTINGS_MODULE"] = default_settings
