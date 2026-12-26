@@ -1,3 +1,5 @@
+import { UploadTray } from "./components/UploadTray";
+import { PageSkeleton } from "./components/Skeleton";
 import { useSeo } from "./lib/seo";
 import { MotionConfig } from "framer-motion";
 import { Component, lazy, ReactNode, Suspense, useEffect, useState } from "react";
@@ -71,6 +73,7 @@ const REVEAL = ".section-head, .page-head, .panel, .jcard, .table-card, .kpis > 
 function useSiteMotion(path: string) {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (/^\/(admin|dashboard|creator|investor|studio)(\/|$)/.test(path)) return; // workspaces have their own motion
     const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("rv-in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px 240px 0px", threshold: 0.08 });
     const seen = new WeakSet<Element>();
     const scan = (root: ParentNode = document) => {
@@ -132,13 +135,14 @@ function Shell() {
       {!bare && <Nav path={shown.path} />}
       <div id="main" tabIndex={-1} className="page">
         <Boundary resetKey={shown.path}>
-          <Suspense fallback={<div className="page-loading"><span className="spin" /></div>}>
+          <Suspense fallback={<PageSkeleton />}>
             <PageTransition pathKey={name === "auth" ? "auth" : name === "dashboard" || name === "investor" || name === "creator" || name === "admin" ? name : shown.path}><PageView route={shown} /></PageTransition>
           </Suspense>
         </Boundary>
       </div>
       {!bare && <Footer />}
       <CookieBanner />
+      <UploadTray />
     </>
   );
 }

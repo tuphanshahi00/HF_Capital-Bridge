@@ -38,7 +38,7 @@ class PaymentOptionsView(APIView):
             "maximum_amount_npr": str(maximum) if maximum else None,
             "providers": available_checkout_providers(),
             "checkout_enabled": bool(available_checkout_providers()),
-            "message": "No payment gateway is enabled. Merchant onboarding and provider verification are pending.",
+            "message": "Online backing opens soon. You can follow projects and message innovators now.",
             "fee_status": "not_configured",
         })
 

@@ -3,16 +3,16 @@
     "name": "Capital Bridge",
     "slug": "capital-bridge",
     "scheme": "capitalbridge",
-    "version": "0.1.0",
+    "version": "0.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FFFFFF",
+    "backgroundColor": "#F4F8FF",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FFFFFF"
+      "backgroundColor": "#F4F8FF"
     },
     "ios": {
       "supportsTablet": false,
@@ -20,32 +20,20 @@
     },
     "android": {
       "package": "com.capitalbridge.app",
-      "versionCode": 1,
+      "versionCode": 6,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png"
       },
       "usesCleartextTraffic": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": true
     },
-    "plugins": [
-      "expo-secure-store",
-      "expo-font",
-      [
-        "expo-notifications",
-        {
-          "color": "#1E4D3B",
-          "defaultChannel": "default"
-        }
-      ]
-    ],
     "extra": {
-      "apiUrl": "http://10.0.2.2:8000/api/v1",
+      "apiUrl": "http://192.168.1.5:8000/api/v1",
       "eas": {
         "projectId": "baa650d4-58a5-48cf-a510-4938b04d565d"
       }
-    },
-    "owner": "bibekbista"
+    }
   }
 }

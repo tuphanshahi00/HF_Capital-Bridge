@@ -1,9 +1,13 @@
+from functools import wraps
+
+from django.conf import settings
+from django.core.cache import cache
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied, ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Prefetch, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -68,6 +72,28 @@ def _admin_list_payload(rows):
     return {"results": rows, "count": len(rows)}
 
 
+def _paginate(request, qs, search_fields=()):
+    """Server-side search and paging. Returns (items, meta); meta["count"] is the full match count."""
+    search = str(request.query_params.get("search") or "").strip()
+    if search and search_fields:
+        match = Q()
+        for field in search_fields:
+            match |= Q(**{f"{field}__icontains": search})
+        qs = qs.filter(match)
+
+    def number(name, default):
+        try:
+            return max(1, int(request.query_params.get(name, default)))
+        except (TypeError, ValueError):
+            return default
+
+    size = min(number("page_size", 200), 200)
+    count = qs.count()
+    pages = max(1, -(-count // size))
+    page = min(number("page", 1), pages)
+    return qs[(page - 1) * size:page * size], {"count": count, "page": page, "pages": pages}
+
+
 def _service_call(function, **kwargs):
     try:
         return function(**kwargs)
@@ -79,9 +105,25 @@ def _service_call(function, **kwargs):
         raise PermissionDenied(str(exc)) from exc
 
 
+def cached_per_user(view):
+    """Admin counts cost many queries; reuse them briefly for the same staff user."""
+    @wraps(view)
+    def get(self, request):
+        seconds = getattr(settings, "ADMIN_CACHE_SECONDS", 20)
+        key = f"admin:{view.__qualname__}:{request.user.pk}"
+        data = cache.get(key) if seconds else None
+        if data is None:
+            data = view(self, request).data
+            if seconds:
+                cache.set(key, data, seconds)
+        return Response(data)
+    return get
+
+
 class AdminDashboardView(APIView):
     permission_classes = [IsVerifiedStaff]
 
+    @cached_per_user
     def get(self, request):
         from apps.community.models import Notification
         from apps.fulfilment.models import RewardOrder
@@ -149,16 +191,18 @@ class AdminUserListView(APIView):
 
     def get(self, request):
         qs = User.objects.all().order_by("-date_joined")
-        search = str(request.query_params.get("search") or "").strip()
-        if search:
-            qs = qs.filter(Q(email__icontains=search) | Q(display_name__icontains=search))
         state = request.query_params.get("status")
         if state == "active":
             qs = qs.filter(is_active=True)
         elif state == "inactive":
             qs = qs.filter(is_active=False)
-        rows = AdminUserSerializer(qs[:200], many=True).data
-        return Response(_admin_list_payload(rows))
+        qs = qs.prefetch_related(Prefetch(
+            "staff_role_assignments",
+            queryset=StaffRoleAssignment.objects.filter(revoked_at__isnull=True),
+            to_attr="active_role_rows",
+        ))
+        items, meta = _paginate(request, qs, ("email", "display_name"))
+        return Response({"results": AdminUserSerializer(items, many=True).data, **meta})
 
 
 class AdminUserStatusView(APIView):
@@ -196,15 +240,13 @@ class AdminCreatorListView(APIView):
 
     def get(self, request):
         qs = User.objects.filter(campaigns_created__isnull=False).annotate(campaign_count=Count("campaigns_created", distinct=True)).order_by("-date_joined").distinct()
-        search = str(request.query_params.get("search") or "").strip()
-        if search:
-            qs = qs.filter(Q(email__icontains=search) | Q(display_name__icontains=search))
+        items, meta = _paginate(request, qs, ("email", "display_name"))
         rows = [{
             "id": str(user.pk), "creator_name": user.display_name or user.email,
             "email": user.email, "verification_status": "identity_verified" if user.email_verified_at else "email_unverified",
             "campaign_count": user.campaign_count, "status": "active" if user.is_active else "inactive",
-        } for user in qs[:200]]
-        return Response(_admin_list_payload(rows))
+        } for user in items]
+        return Response({"results": rows, **meta})
 
 
 class AdminCampaignListView(APIView):
@@ -215,16 +257,34 @@ class AdminCampaignListView(APIView):
         state = request.query_params.get("status")
         if state:
             qs = qs.filter(status=state)
-        search = str(request.query_params.get("search") or "").strip()
-        if search:
-            qs = qs.filter(Q(title__icontains=search) | Q(creator__email__icontains=search))
+        items, meta = _paginate(request, qs, ("title", "creator__email"))
         rows = [{
             "id": str(item.pk), "title": item.title,
             "creator_name": item.creator.display_name or item.creator.email,
             "category": item.category, "status": item.status,
             "created_at": item.created_at.isoformat(),
-        } for item in qs[:200]]
-        return Response(_admin_list_payload(rows))
+        } for item in items]
+        return Response({"results": rows, **meta})
+
+
+class AdminCampaignHideView(APIView):
+    """Take a listed project off the website. The creator cannot republish a hidden project."""
+    permission_classes = [IsVerifiedAdminOrModerator]
+
+    @transaction.atomic
+    def post(self, request, campaign_id):
+        campaign = get_object_or_404(Campaign.objects.select_for_update(of=("self",)), pk=campaign_id)
+        reason = str(request.data.get("reason") or "").strip()
+        if len(reason) < 10:
+            raise ValidationError({"reason": "Provide a reason of at least 10 characters."})
+        if campaign.status not in (Campaign.Status.PUBLISHED, Campaign.Status.ACTIVE):
+            raise ValidationError({"status": "Only a listed project can be hidden."})
+        campaign.status = Campaign.Status.REJECTED
+        campaign.payment_eligibility = Campaign.PaymentEligibility.DISABLED
+        campaign.review_note = reason[:3000]
+        campaign.save(update_fields=("status", "payment_eligibility", "review_note", "updated_at"))
+        record_admin_audit(actor=request.user, action="campaign.hidden", target_type="campaign", target_id=str(campaign.pk), reason=reason)
+        return Response({"id": str(campaign.pk), "status": campaign.status})
 
 
 class AdminOrganizationListView(APIView):
@@ -235,13 +295,14 @@ class AdminOrganizationListView(APIView):
         state = request.query_params.get("verification_status")
         if state:
             qs = qs.filter(verification_status=state)
+        items, meta = _paginate(request, qs, ("name", "created_by__email"))
         rows = [{
             "id": str(item.pk), "name": item.name, "organization_type": item.organization_type,
             "verification_status": item.verification_status,
             "creator_name": item.created_by.display_name or item.created_by.email,
             "created_at": item.created_at.isoformat(),
-        } for item in qs[:200]]
-        return Response(_admin_list_payload(rows))
+        } for item in items]
+        return Response({"results": rows, **meta})
 
 
 class AdminOrganizationVerificationView(APIView):
@@ -298,14 +359,15 @@ class AdminPaymentListView(APIView):
         state = request.query_params.get("status")
         if state:
             qs = qs.filter(status=state)
+        items, meta = _paginate(request, qs, ("merchant_reference", "donation__campaign__title"))
         rows = [{
             "id": str(item.pk), "reference": item.merchant_reference,
             "campaign_title": item.donation.campaign.title,
             "amount": str(item.amount), "currency": item.currency,
             "provider": item.provider, "status": item.status,
             "created_at": item.created_at.isoformat(),
-        } for item in qs[:200]]
-        return Response(_admin_list_payload(rows))
+        } for item in items]
+        return Response({"results": rows, **meta})
 
 
 class AdminRefundListView(APIView):
@@ -313,13 +375,17 @@ class AdminRefundListView(APIView):
 
     def get(self, request):
         qs = RefundRecord.objects.select_related("donation", "donation__campaign", "requested_by").order_by("-created_at")
+        state = request.query_params.get("status")
+        if state:
+            qs = qs.filter(status=state)
+        items, meta = _paginate(request, qs, ("donation__provider_reference", "donation__campaign__title"))
         rows = [{
             "id": str(item.pk), "reference": str(item.pk),
             "contribution_reference": item.donation.provider_reference or str(item.donation_id),
             "amount": str(item.amount), "currency": item.donation.currency,
             "status": item.status, "requested_at": item.created_at.isoformat(),
-        } for item in qs[:200]]
-        return Response(_admin_list_payload(rows))
+        } for item in items]
+        return Response({"results": rows, **meta})
 
 
 class AdminPayoutListView(APIView):
@@ -327,13 +393,17 @@ class AdminPayoutListView(APIView):
 
     def get(self, request):
         qs = PayoutRequest.objects.select_related("campaign", "campaign__creator").order_by("-created_at")
+        state = request.query_params.get("status")
+        if state:
+            qs = qs.filter(status=state)
+        items, meta = _paginate(request, qs, ("campaign__title", "campaign__creator__email"))
         rows = [{
             "id": str(item.pk), "reference": str(item.pk),
             "creator_name": item.campaign.creator.display_name or item.campaign.creator.email,
             "amount": str(item.amount), "currency": item.currency,
             "status": item.status, "requested_at": item.created_at.isoformat(),
-        } for item in qs[:200]]
-        return Response(_admin_list_payload(rows))
+        } for item in items]
+        return Response({"results": rows, **meta})
 
 
 class AdminCommentReportListView(APIView):
@@ -344,13 +414,14 @@ class AdminCommentReportListView(APIView):
         state = request.query_params.get("status", CampaignCommentReport.Status.OPEN)
         if state:
             qs = qs.filter(status=state)
+        items, meta = _paginate(request, qs, ("reason", "comment__campaign__title"))
         rows = [{
             "id": str(item.pk), "reference": str(item.pk),
             "target_type": "campaign_comment", "reason": item.reason,
             "status": item.status, "created_at": item.created_at.isoformat(),
             "campaign_title": item.comment.campaign.title,
-        } for item in qs[:300]]
-        return Response(_admin_list_payload(rows))
+        } for item in items]
+        return Response({"results": rows, **meta})
 
 
 class StaffRoleChangeRequestListCreateView(APIView):
@@ -403,7 +474,8 @@ class AdminAuditLogListView(APIView):
             qs = qs.filter(action__icontains=action)
         if target_type:
             qs = qs.filter(target_type=target_type)
-        return Response(_admin_list_payload(AdminAuditEventSerializer(qs[:300], many=True).data))
+        items, meta = _paginate(request, qs, ("action", "target_type", "actor__email"))
+        return Response({"results": AdminAuditEventSerializer(items, many=True).data, **meta})
 
 
 class SupportTicketListCreateView(APIView):
@@ -417,7 +489,8 @@ class SupportTicketListCreateView(APIView):
         state = request.query_params.get("status")
         if state:
             qs = qs.filter(status=state)
-        return Response(_admin_list_payload(SupportTicketSerializer(qs[:200], many=True).data))
+        items, meta = _paginate(request, qs, ("subject", "requester__email"))
+        return Response({"results": SupportTicketSerializer(items, many=True).data, **meta})
 
     def post(self, request):
         serializer = SupportTicketSerializer(data=request.data)
@@ -466,7 +539,8 @@ class FeedbackListCreateView(APIView):
         state = request.query_params.get("status")
         if state:
             qs = qs.filter(status=state)
-        return Response(_admin_list_payload(FeedbackEntrySerializer(qs[:200], many=True).data))
+        items, meta = _paginate(request, qs, ("topic", "message"))
+        return Response({"results": FeedbackEntrySerializer(items, many=True).data, **meta})
 
     def post(self, request):
         serializer = FeedbackEntrySerializer(data=request.data)
@@ -599,6 +673,7 @@ class AdminLaunchReadinessView(APIView):
 class AdminAnalyticsView(APIView):
     permission_classes = [IsVerifiedAdminOrFinance]
 
+    @cached_per_user
     def get(self, request):
         cutoff = timezone.now() - timedelta(days=30)
         campaign_statuses = list(Campaign.objects.values("status").annotate(total=Count("id")).order_by("status"))

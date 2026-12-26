@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "1.0.0",
+  "version": "0.6.0",
   "main": "index.ts",
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
@@ -44,7 +44,12 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "tsx --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:android:preview": "eas build --platform android --profile preview",
+    "build:android:production": "eas build --platform android --profile production",
+    "build:ios:production": "eas build --platform ios --profile production",
+    "doctor": "npx expo-doctor",
+    "test:onboarding": "tsx --test tests/onboarding-flow.test.ts"
   },
   "private": true
 }

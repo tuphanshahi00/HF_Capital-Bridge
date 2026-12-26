@@ -30,7 +30,10 @@ class AdminUserSerializer(serializers.Serializer):
         return obj.email_verified_at is not None
 
     def get_roles(self, obj):
-        return list(obj.staff_role_assignments.filter(revoked_at__isnull=True).values_list("role", flat=True))
+        rows = getattr(obj, "active_role_rows", None)
+        if rows is None:
+            rows = obj.staff_role_assignments.filter(revoked_at__isnull=True)
+        return [row.role for row in rows]
 
     def get_role(self, obj):
         return ", ".join(self.get_roles(obj)) or ("staff" if obj.is_staff else "user")

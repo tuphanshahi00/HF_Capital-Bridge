@@ -1,5 +1,6 @@
 import { normalizeApiBaseUrl, normalizeApiPath } from "./apiPath.ts";
 import { apiErrorFields, apiErrorMessage } from "./apiErrors";
+import { addUpload, dismissUpload, updateUpload } from "./uploads";
 
 const env = import.meta.env;
 let BASE = "";
@@ -75,6 +76,8 @@ export function csrfToken(force = false): Promise<string> {
 const TRANSIENT = new Set([502, 503, 504]);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** GETs are safe to repeat: one quiet retry covers a dropped database connection or a cold start. */
+/** Last results for instant tab switches; emptied on every write (including logout). */
+export const seen = new Map<string, unknown>();
 const inflight = new Map<string, Promise<unknown>>();
 /** Identical GETs running at the same time share one request. */
 export const get = <T>(path: string): Promise<T> => {
@@ -97,6 +100,7 @@ const load = async <T>(path: string): Promise<T> => {
 };
 
 async function write<T>(method: string, path: string, json?: unknown, extra: Record<string, string> = {}): Promise<T> {
+  seen.clear();
   inflight.clear(); // never reuse a read that started before this write
   const send = async (force: boolean) => request<T>(path, { method, json, headers: { "X-CSRFToken": await csrfToken(force), ...extra } });
   try { const r = await send(false); if (/\/auth\/(login|logout|verify-email)/.test(path)) csrfCached = ""; return r; }
@@ -110,9 +114,56 @@ export const post = <T>(path: string, json?: unknown, headers?: Record<string, s
 export const patch = <T>(path: string, json: unknown) => write<T>("PATCH", path, json);
 export const del = <T = null>(path: string, json?: unknown) => write<T>("DELETE", path, json);
 
+/** XHR instead of fetch: fetch cannot report how much of the request body has been sent. */
+function send<T>(path: string, form: FormData, token: string, xhr: XMLHttpRequest, onProgress: (loaded: number, total: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    if (BASE_ERROR) { reject(new Error(`API configuration error: ${BASE_ERROR}`)); return; }
+    xhr.open("POST", `${BASE}/api/v1${normalizeApiPath(path)}`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.setRequestHeader("X-CSRFToken", token);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded, e.total); };
+    xhr.onerror = () => reject(new ApiError("Upload failed: the connection dropped.", 0, null));
+    xhr.onabort = () => reject(new ApiError("Upload cancelled.", 0, null));
+    xhr.onload = () => {
+      let data: unknown = null;
+      try { data = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch { data = {}; }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
+      else reject(new ApiError(readMessage(data, xhr.status), xhr.status, data));
+    };
+    xhr.send(form);
+  });
+}
+
 export async function upload<T>(path: string, form: FormData): Promise<T> {
-  const token = await csrfToken();
-  return request<T>(path, { method: "POST", body: form, headers: { "X-CSRFToken": token } });
+  const file = Array.from(form.values()).find((v): v is File => v instanceof File);
+  let xhr = new XMLHttpRequest();
+  let cancelled = false;
+  const id = file ? addUpload(file, () => { cancelled = true; xhr.abort(); }) : 0;
+  const attempt = async (force: boolean) => {
+    const token = await csrfToken(force);
+    if (cancelled) throw new ApiError("Upload cancelled.", 0, null);
+    xhr = new XMLHttpRequest();
+    return send<T>(path, form, token, xhr, (loaded, total) => updateUpload(id, { loaded, total, state: loaded >= total ? "processing" : "uploading" }));
+  };
+  seen.clear();
+  inflight.clear();
+  try {
+    let result: T;
+    try { result = await attempt(false); }
+    catch (e) {
+      if (e instanceof ApiError && e.status === 403 && /csrf/i.test(e.message)) result = await attempt(true);
+      else throw e;
+    }
+    seen.clear();
+    updateUpload(id, { state: "done" });
+    setTimeout(() => dismissUpload(id), 4000);
+    return result;
+  } catch (e) {
+    if (cancelled) dismissUpload(id);
+    else updateUpload(id, { state: "error", error: (e as Error).message });
+    throw e;
+  }
 }
 
 export const apiOrigin = () => BASE;

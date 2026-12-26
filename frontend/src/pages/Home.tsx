@@ -87,7 +87,7 @@ const STEPS = [
   ["3", "Rally backers", "People follow, back and pre-order. You post updates as you build."],
 ];
 const WHY: Array<[typeof Leaf, string, string]> = [
-  [ClipboardCheck, "Reviewed first", "A reviewer reads every project before it is listed, and can ask for changes."],
+  [ClipboardCheck, "Moderated", "Staff can remove any project that breaks the rules."],
   [Target, "Clear plans", "Goals, budgets, milestones and rewards are shown up front so backers know what they are following."],
   [Layers, "Rewards and pre-orders", "Creators can offer rewards with limits and delivery dates, so supporters know what to expect."],
   [Bell, "Stay in the loop", "Follow a project and get updates from the creator as the work moves along."],
@@ -105,7 +105,7 @@ function Why() {
 }
 
 const FAQS: Array<[string, string]> = [
-  ["Is it free to start a project?", "Yes. You can draft and submit a project for free. It goes live only after a reviewer approves it."],
+  ["Is it free to start a project?", "Yes. You can draft and publish a project for free."],
   ["Can I pledge or pay today?", "Not yet. Online payments are not enabled, so you can follow projects and see their plans, but no money moves on the platform right now."],
   ["What happens after I submit?", "A reviewer checks your project. They may approve it, or ask you to change something first. You can edit and resubmit."],
   ["What can't be listed?", "Some kinds of projects are not allowed. The full list is on the prohibited projects page."],

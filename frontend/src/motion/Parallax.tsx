@@ -1,4 +1,4 @@
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
@@ -35,7 +35,8 @@ export function ParallaxBg({ src, speed = 12, className = "", position = "center
 export function ParallaxItem({ children, speed = -0.15, className = "" }: { children: ReactNode; speed?: number; className?: string; }) {
   const calm = useReducedMotion();
   const { scrollY } = useScroll();
-  const y = useTransform(scrollY, (v) => (calm ? 0 : Math.max(-400, Math.min(400, v * speed))));
+  const smooth = useSpring(scrollY, { stiffness: 120, damping: 30, mass: 0.4 });
+  const y = useTransform(smooth, (v) => (calm ? 0 : Math.max(-400, Math.min(400, v * speed))));
   return <motion.div className={className} style={{ y }}>{children}</motion.div>;
 }
 

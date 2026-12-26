@@ -27,3 +27,8 @@ The current `frontend/src/styles/base.css` defines a light canvas (`#F3F5F2`), w
 The official `logo-full.svg` artwork explicitly defines deep navy `#06183F` and a blue/cyan gradient from `#0A7CF0` to `#12B4FF`, with supporting blue `#0A78EA` to `#1A8BFF`. This is consistent with the blue-and-white direction in the Stage 12 handoff. Stage 12B therefore uses the official navy/blue/cyan artwork as the mobile brand reference. The solid primary action shade is `#0A65D6` for white-label contrast.
 
 The current web CSS remains green/olive and was not modified in Stage 12B. A web-wide palette migration is a separate scope and must be planned and regression-tested; the supplied logo assets must not be redrawn or arbitrarily recolored.
+
+
+## Stage 12B native asset integration (26 December 2026)
+
+The recovered `mobile/assets/` now uses the latest `frontend/public/app-icon-512.png`, `brand/icon-maskable-512.png`, `brand/icon-tile-512.png`, and horizontal logo assets. The four existing onboarding illustrations were preserved. The native theme adapter reads the shared design token module; the mobile UI no longer uses the older forest/olive palette.

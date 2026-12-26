@@ -29,7 +29,7 @@ class DonationIntentSerializer(serializers.ModelSerializer):
         return self.get_verified(obj) and bool(obj.supporter_id)
 
     def get_refund_status(self, obj):
-        latest = obj.refunds.order_by("-created_at").first()
+        latest = max(obj.refunds.all(), key=lambda r: r.created_at, default=None)  # uses prefetch
         return latest.status if latest else ""
 
     def get_receipt_url(self, obj):

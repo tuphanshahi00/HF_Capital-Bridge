@@ -41,6 +41,9 @@ class CampaignFollowListView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "community_follow"
 
+    def get_throttles(self):
+        return [] if self.request.method == "GET" else super().get_throttles()
+
     def get(self, request):
         qs = CampaignFollow.objects.filter(user=request.user).select_related("campaign").order_by("-created_at")
         return Response({"results": CampaignFollowSerializer(qs[:300], many=True).data})

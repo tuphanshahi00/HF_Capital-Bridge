@@ -20,7 +20,7 @@ export async function ensureChannel() {
     importance: Notifications.AndroidImportance.MAX,
     sound: "default",
     vibrationPattern: [0, 250, 200, 250],
-    lightColor: C.sage,
+    lightColor: C.blue,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
 }

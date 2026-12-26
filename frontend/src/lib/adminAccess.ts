@@ -1,5 +1,5 @@
 /** UI navigation mirrors the API's staff-role scopes. API permissions remain authoritative. */
-export type AdminSection = "overview" | "review" | "kyc" | "ideas" | "users" | "reports" | "payments" | "support" | "audit";
+export type AdminSection = "overview" | "review" | "kyc" | "ideas" | "users" | "reports" | "payments" | "support" | "audit" | "organizations" | "creators" | "feedback";
 
 const SECTION_ROLES: Record<Exclude<AdminSection, "overview">, readonly string[]> = {
   review: ["administrator", "verification_reviewer"],
@@ -10,6 +10,9 @@ const SECTION_ROLES: Record<Exclude<AdminSection, "overview">, readonly string[]
   payments: ["administrator", "finance_reviewer"],
   support: ["administrator", "support"],
   audit: ["administrator", "security_admin"],
+  organizations: ["administrator", "verification_reviewer"],
+  creators: ["administrator", "verification_reviewer"],
+  feedback: ["administrator", "support"],
 };
 
 export function canAccessAdminSection(

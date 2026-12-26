@@ -1,6 +1,6 @@
 import { get } from "./api";
 
-export type Media = { id: string; kind: "cover" | "gallery" | "video"; alt_text: string; file_url: string; mime_type: string };
+export type Media = { id: string; kind: "cover" | "gallery" | "video"; alt_text: string; file_url: string; mime_type: string; original_filename?: string };
 export type Tier = { id: string; title: string; description: string; amount: string; quantity_limit: number | null; estimated_delivery: string; requires_shipping: boolean; is_active?: boolean; add_ons?: { id?: string; title: string; description?: string; amount: string }[] };
 export type Campaign = {
   id: string; slug: string; title: string; short_description: string; story: string; category: string; country: string; location: string;
@@ -67,11 +67,4 @@ const demo = (i: number, o: Partial<Campaign>): Campaign => ({
 });
 
 /** Shown only while the API is unreachable, and always labelled as preview data. */
-export const PREVIEW_CAMPAIGNS: Campaign[] = [
-  demo(1, { title: "A reading room for Bhaktapur's children", short_description: "Shelves, lamps and a librarian for a ward with no public library.", category: "education", location: "Bhaktapur", goal_amount: "450000" }),
-  demo(2, { title: "Solar pumps for terraced farms in Dolakha", short_description: "Twelve households, one shared irrigation line, two dry seasons fewer.", category: "livelihood", location: "Dolakha", goal_amount: "820000" }),
-  demo(3, { title: "Mobile eye-care camp for Karnali", short_description: "Screening and low-cost glasses for villages three days from a clinic.", category: "health", location: "Jumla", goal_amount: "300000" }),
-  demo(4, { title: "Rebuilding the Gorkha village water tank", short_description: "Fixing the cracked tank that serves 90 families.", category: "emergency", location: "Gorkha", goal_amount: "260000" }),
-  demo(5, { title: "Open-source maker lab in Pokhara", short_description: "Tools, a 3D printer and weekend classes for teenagers.", category: "technology", location: "Pokhara", goal_amount: "600000" }),
-  demo(6, { title: "Folk-music archive of the Tamang valley", short_description: "Recording and preserving songs before the last singers are gone.", category: "arts", location: "Rasuwa", goal_amount: "180000" }),
-];
+export const PREVIEW_CAMPAIGNS: Campaign[] = []; // no sample projects in production

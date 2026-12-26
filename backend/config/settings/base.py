@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "apps.fulfilment",
     "apps.adminops",
     "apps.cms",
+    "apps.messaging",
 ]
 
 MIDDLEWARE = [
@@ -232,6 +233,7 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.JSONRenderer",
     ],
     "DEFAULT_THROTTLE_RATES": {
+        "message_send": "30/min",
         "login": os.getenv("AUTH_LOGIN_RATE", "5/min"),
         "register": os.getenv("AUTH_REGISTER_RATE", "5/hour"),
         "email_verification": os.getenv("AUTH_EMAIL_VERIFICATION_RATE", "5/hour"),
@@ -325,3 +327,7 @@ LOGGING = {
 
 # Mobile push notifications through the Expo push service (set False to switch off)
 PUSH_ENABLED = env_bool("PUSH_ENABLED", default=True)
+
+# When on, "Publish" lists a project immediately (payments stay disabled; staff can hide it).
+# Set CAMPAIGN_INSTANT_PUBLISH=False to require the review and identity-verification workflow.
+CAMPAIGN_INSTANT_PUBLISH = os.getenv("CAMPAIGN_INSTANT_PUBLISH", "True").strip().lower() in ("1", "true", "yes", "on")

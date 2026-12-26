@@ -81,6 +81,28 @@ export const mediaUrl = (p?: string | null): string => {
   return `${API_ORIGIN}${p}`;
 };
 
+/** XHR reports how much has been sent; fetch cannot. */
+export async function uploadWithProgress(path: string, form: FormData, onProgress: (pct: number) => void): Promise<void> {
+  const t = await token();
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_URL}${path}`);
+    xhr.withCredentials = true;
+    xhr.timeout = 120000;
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.setRequestHeader("X-CSRFToken", t);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onerror = xhr.ontimeout = () => reject(new ApiError(0, "Photo upload failed. Check your connection and try again.", "network"));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) { resolve(); return; }
+      let data: any = null;
+      try { data = JSON.parse(xhr.responseText); } catch { data = null; }
+      reject(new ApiError(xhr.status, String(data?.detail || firstFieldError(data) || `Upload failed (${xhr.status})`), data?.code, data));
+    };
+    xhr.send(form);
+  });
+}
+
 /** multipart upload (avatar etc.). Don't set Content-Type: fetch adds the boundary. */
 export async function upload<T>(path: string, form: FormData): Promise<T> {
   const t = await token();

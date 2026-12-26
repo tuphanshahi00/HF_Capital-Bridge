@@ -10,4 +10,4 @@ export async function setItem(key: string, value: string): Promise<void> {
 export async function removeItem(key: string): Promise<void> {
   try { await SecureStore.deleteItemAsync(key); } catch { /* ignore */ }
 }
-export const KEYS = { onboarded: "cb.onboarded.v1" } as const;
+export const KEYS = { onboarded: "cb.onboarded.v1", introSeen: "cb.intro-seen.v1" } as const;

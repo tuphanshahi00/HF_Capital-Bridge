@@ -88,10 +88,9 @@ function Stats({ c }: { c: Campaign }) {
       <span className="muted">pledged of {npr(goal)} goal</span>
       <div className="pstat-row"><div><b>{c.confirmed_supporter_count ?? 0}</b><span>backers</span></div><div><b>{pct}%</b><span>funded</span></div>{left != null && <div className={left <= 7 ? "urgent" : ""}><b>{left}</b><span>days to go</span></div>}</div>
       {left != null && left >= 0 && left <= 7 && <p className="p-urgency"><Clock size={12} /> {left === 0 ? "Final day." : `${left} day${left === 1 ? "" : "s"} left.`} Follow to get the latest updates.</p>}
-      {open ? <a href="#rewards" className="btn btn-primary btn-lg full">Back this project</a>
-        : <button className="btn btn-primary btn-lg full" disabled>Back this project</button>}
-      {!open && <p className="pnote"><Lock size={12} /> {opts?.message || "Backing isn't open yet. Payment providers are still being verified."}</p>}
-      <ul className="p-assure"><li><ShieldCheck size={13} /> Reviewed before launch</li><li><Bell size={13} /> Updates sent to followers</li><li><Gift size={13} /> Rewards and delivery dates shown up front</li></ul>
+      {open && <a href="#rewards" className="btn btn-primary btn-lg full">Back this project</a>}
+      {!open && <p className="pnote"><Lock size={12} /> Online backing opens soon. Follow or message the innovator.</p>}
+      <ul className="p-assure"><li><ShieldCheck size={13} /> Moderated by staff</li><li><Bell size={13} /> Updates sent to followers</li><li><Gift size={13} /> Rewards and delivery dates shown up front</li></ul>
       {!c.demo && String(c.creator) !== String(user?.id) && <button className="btn full" onClick={message}>Message innovator</button>}
       <button className="btn full" onClick={toggle} disabled={c.demo}>{following ? <><BellOff size={14} /> Following</> : <><Bell size={14} /> Remind me / follow</>}</button>
     </div>
@@ -160,7 +159,7 @@ export default function CampaignPage({ slug }: { slug: string }) {
       {c.demo && <div className="container" style={{ marginTop: 16 }}><div className="notice"><b>Sample project.</b> Shown because the API can't be reached.</div></div>}
       <div className="p-tabs-wrap"><div className="container"><div className="p-tabs" role="tablist">
         {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}{t === "updates" && pub.length ? <span className="count">{pub.length}</span> : null}</button>)}
-        <span className="p-trust"><ShieldCheck size={13} /> Reviewed before publishing</span>
+        <span className="p-trust"><ShieldCheck size={13} /> Moderated by staff</span>
       </div></div></div>
       <div className="container c-layout">
         <div className="c-main">

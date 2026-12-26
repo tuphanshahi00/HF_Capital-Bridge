@@ -73,7 +73,7 @@ export const LEGAL: LegalDoc[] = [
   {
     slug: "prohibited", title: "Prohibited projects", short: "Prohibited", summary: "What cannot be listed on Capital Bridge.",
     sections: [
-      { id: "intro", h: "Why this list exists", p: ["Every project is reviewed before it goes public. The following will not be approved, and may be removed at any time."] },
+      { id: "intro", h: "Why this list exists", p: ["The following are not allowed and may be removed at any time."] },
       { id: "illegal", h: "Illegal or dangerous", list: ["Anything that is against the law in Nepal.", "Weapons, explosives and hazardous materials.", "Illegal drugs and drug equipment.", "Anything that puts people or animals at serious risk."] },
       { id: "financial", h: "Financial schemes", list: ["Offers of shares, profit, interest or returns on money.", "Pyramid, Ponzi or multi-level schemes.", "Lending, gambling, lotteries and raffles."] },
       { id: "misleading", h: "Misleading or harmful", list: ["Projects that misrepresent who is behind them or what the money is for.", "Medical, health or financial claims that cannot be supported.", "Content that is hateful, sexually explicit, or exploits or endangers children."] },

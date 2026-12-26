@@ -99,3 +99,43 @@ This ledger is cumulative. Every delivery stage must update it with: files chang
 
 ### Remaining risk
 - The shared tokens and contracts are a foundation only; they do not make native components or a working mobile app. Recover the native source or explicitly authorize greenfield Expo app creation before implementing platform components and Stage 12C screens.
+
+## Stage 12D — Authentication and account UX (26 December 2026)
+
+- Stage 12D source/contract tests: 8/8 PASS.
+- Stage 12C onboarding regression: 6/6 PASS.
+- Stage 12B mobile integration: 7/7 PASS.
+- Stage 12B design tokens: 6/6 PASS.
+- Existing mobile pure tests: 8/8 PASS.
+- Stage 11 static QA preflight: 20/20 PASS.
+- Vercel deployment preflight: 12/12 PASS.
+- Mobile TypeScript/TSX parser scan: 39 files, zero syntax diagnostics.
+- JSON config validation: PASS.
+- Full TypeScript typecheck, Expo Doctor, Metro bundling, APK build and physical-device QA: NOT RUN / BLOCKED (mobile node_modules, authenticated EAS project, and real preview API environment are not available in this execution context).
+- Backend API schemas, permission behavior and database models were not changed in this stage. Live API integration remains NOT RUN.
+
+## Stage 12E — Home, discovery and campaign detail (26 December 2026)
+
+- **PASS:** Stage 12E discovery/API contract suite — 10/10.
+- **PASS:** Combined Stage 12B design/mobile integration, Stage 12C onboarding, Stage 12D auth/account, and existing mobile pure-unit regression suites — 38/38.
+- **PASS:** Stage 11 static QA preflight — 20/20.
+- **PASS:** Vercel deployment preflight — 12/12.
+- **PASS:** Frontend API path tests — 5/5.
+- **PASS:** TypeScript transpilation syntax scan for 7 changed `.ts`/`.tsx` files — zero syntax diagnostics.
+- **PASS:** Strict standalone TypeScript validation for `mobile/src/discovery.ts`, `mobile/src/types.ts`, and `mobile/src/format.ts`.
+- **PASS:** Mobile app/package/lockfile, EAS and root package JSON parsing; app version `0.5.0`, Android `versionCode` 5.
+- **PASS:** Python syntax compilation (`python -m compileall -q backend scripts`).
+- **BLOCKED:** Full `tsc --noEmit -p mobile/tsconfig.json` — `mobile/node_modules` is absent, so `expo/tsconfig.base` and native module/type declarations cannot resolve. The standalone helper check is not represented as a full app typecheck.
+- **NOT RUN:** Expo Doctor, Metro bundle, Android APK, iOS build, physical-device UI/accessibility/auth testing, and live API integration; EAS CLI/login, Android SDK/ADB, and deployed HTTPS API configuration are unavailable in this environment.
+- **NOT RUN:** Django backend tests and migration check; no backend source/schema/migrations changed in Stage 12E.
+- **Git:** No commit created because the supplied archive does not contain `.git` metadata and no remote is connected.
+
+### Stage 12E final delivery recheck — 26 December 2026
+
+- **PASS:** Stage 12E discovery/API contracts — 10/10.
+- **PASS:** Previous Stage 12B/12C/12D and mobile pure-unit regressions — 38/38.
+- **PASS:** Stage 11 static preflight — 20/20; Vercel preflight — 12/12; frontend API-path tests — 5/5.
+- **PASS:** Strict standalone TypeScript validation for discovery/types/format helpers; syntax transpilation of 8 changed `.ts`/`.tsx` files; 5 JSON manifests; Python syntax compile.
+- **BLOCKED:** Full Expo TypeScript check and Expo Doctor because mobile dependencies are absent.
+- **NOT RUN:** Metro bundle, EAS Android APK build, physical-device tests and live backend integration; EAS credentials, Android SDK and deployed HTTPS preview API configuration are not present in this environment.
+- **Git:** No commit created; no `.git` repository or remote was supplied.

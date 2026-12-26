@@ -1,9 +1,10 @@
 from decimal import Decimal
 from pathlib import Path
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, DecimalField, F, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Greatest
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -52,6 +53,7 @@ from .serializers import (
     CampaignSerializer,
     CampaignStudioSerializer,
     CampaignSubmitSerializer,
+    CampaignSummarySerializer,
     CampaignTeamSerializer,
     CampaignUpdateSerializer,
     ReviewAssignmentSerializer,
@@ -173,14 +175,24 @@ class PublicStatsView(APIView):
         cached = cache.get("public-stats")
         if cached is not None:
             return Response(cached)
-        raised = Decimal("0.00")
-        supporters = 0
-        projects = 0
-        for c in _campaign_queryset().prefetch_related(None).filter(status__in=PUBLIC_CAMPAIGN_STATUSES, currency="NPR"):
-            projects += 1
-            raised += max(Decimal("0.00"), c._confirmed_gross - c._processed_refunds)
-            supporters += max(0, int(c._confirmed_supporter_total or 0))
-        payload = {"projects": projects, "supporters": supporters, "raised_npr": f"{raised:.2f}"}
+        # Aggregate in PostgreSQL instead of materializing every public campaign
+        # in Python. The correlated subqueries preserve the same confirmed-money,
+        # refund and per-campaign supporter-count semantics as campaign cards.
+        money_field = DecimalField(max_digits=14, decimal_places=2)
+        zero_money = Value(Decimal("0.00"), output_field=money_field)
+        totals = _campaign_queryset().filter(
+            status__in=PUBLIC_CAMPAIGN_STATUSES, currency="NPR"
+        ).prefetch_related(None).aggregate(
+            projects=Count("pk"),
+            raised=Sum(Greatest(F("_confirmed_gross") - F("_processed_refunds"), zero_money)),
+            supporters=Sum("_confirmed_supporter_total"),
+        )
+        raised = totals["raised"] or Decimal("0.00")
+        payload = {
+            "projects": totals["projects"],
+            "supporters": totals["supporters"] or 0,
+            "raised_npr": f"{raised:.2f}",
+        }
         cache.set("public-stats", payload, 60)
         return Response(payload)
 
@@ -189,7 +201,37 @@ def _is_locked_for_edit(campaign):
     return campaign.status in {Campaign.Status.SUBMITTED, Campaign.Status.UNDER_REVIEW, Campaign.Status.APPROVED}
 
 
+def _stays_live_on_edit(campaign):
+    """Instant-publish projects stay listed while edited. Anything that can take money must be re-reviewed."""
+    return (
+        settings.CAMPAIGN_INSTANT_PUBLISH
+        and campaign.status == Campaign.Status.PUBLISHED
+        and campaign.payment_eligibility != Campaign.PaymentEligibility.ENABLED
+    )
+
+
+def _can_change_media(campaign):
+    return campaign.status in EDITABLE_CAMPAIGN_STATUSES or _stays_live_on_edit(campaign)
+
+
+def publish_campaign(campaign):
+    """List a project publicly without claiming that anything about it has been verified."""
+    now = timezone.now()
+    campaign.status = Campaign.Status.PUBLISHED
+    campaign.submitted_at = campaign.submitted_at or now
+    campaign.published_at = now
+    campaign.payment_eligibility = Campaign.PaymentEligibility.DISABLED
+    campaign.save(update_fields=["status", "submitted_at", "published_at", "payment_eligibility", "updated_at"])
+    campaign.media_items.update(is_public=True)
+    campaign.faqs.update(is_public=True)
+
+
 def _reset_public_campaign_for_review(campaign):
+    if _stays_live_on_edit(campaign):
+        if campaign.campaign_verification_status == Campaign.VerificationStatus.VERIFIED:
+            campaign.campaign_verification_status = Campaign.VerificationStatus.NOT_STARTED
+            campaign.save(update_fields=["campaign_verification_status", "updated_at"])
+        return
     if campaign.status in {Campaign.Status.PUBLISHED, Campaign.Status.ACTIVE}:
         campaign.status = Campaign.Status.DRAFT
         campaign.payment_eligibility = Campaign.PaymentEligibility.DISABLED
@@ -243,11 +285,11 @@ class CampaignListCreateView(generics.ListCreateAPIView):
 
 
 class MyCampaignsView(generics.ListAPIView):
-    serializer_class = CampaignSerializer
+    serializer_class = CampaignSummarySerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return _campaign_queryset().filter(
+        return _campaign_queryset().prefetch_related(None).prefetch_related("media_items").filter(
             Q(creator=self.request.user)
             | Q(team_memberships__user=self.request.user, team_memberships__active=True)
             | Q(
@@ -316,7 +358,11 @@ class CampaignStudioView(APIView):
 
     def get(self, request, slug):
         campaign = self.get_campaign(slug)
-        return Response(CampaignStudioSerializer(campaign, context={"request": request}).data)
+        return Response(self._payload(campaign, request))
+
+    def _payload(self, campaign, request):
+        data = CampaignStudioSerializer(campaign, context={"request": request}).data
+        return {**data, "instant_publish": settings.CAMPAIGN_INSTANT_PUBLISH}
 
     def patch(self, request, slug):
         with transaction.atomic():
@@ -334,8 +380,10 @@ class CampaignStudioView(APIView):
             )
             serializer.is_valid(raise_exception=True)
             updated = serializer.save()
+            if _stays_live_on_edit(updated):
+                updated.faqs.update(is_public=True)
             updated.refresh_from_db()
-        return Response(CampaignStudioSerializer(updated, context={"request": request}).data)
+        return Response(self._payload(updated, request))
 
 
 class CampaignSubmitView(APIView):
@@ -350,6 +398,19 @@ class CampaignSubmitView(APIView):
                 raise PermissionDenied()
             if campaign.status not in EDITABLE_CAMPAIGN_STATUSES:
                 raise ValidationError("Only draft or changes-requested campaigns can be submitted.")
+
+            if settings.CAMPAIGN_INSTANT_PUBLISH:
+                missing = {
+                    field: "This field is required before publishing."
+                    for field in ("title", "short_description", "story", "category", "beneficiary_name")
+                    if not str(getattr(campaign, field) or "").strip()
+                }
+                if campaign.goal_amount <= 0:
+                    missing["goal_amount"] = "A positive funding goal is required."
+                if missing:
+                    raise ValidationError({"submission_requirements": missing})
+                publish_campaign(campaign)
+                return Response(CampaignSerializer(campaign, context={"request": request}).data)
 
             missing = {}
             required_text = {
@@ -414,13 +475,13 @@ class CampaignMediaView(APIView):
     def post(self, request, slug):
         # Authorize before parsing, hashing or reading a potentially large upload.
         authorized_campaign = self.get_campaign(slug)
-        if authorized_campaign.status not in EDITABLE_CAMPAIGN_STATUSES:
+        if not _can_change_media(authorized_campaign):
             raise ValidationError("Media can only be uploaded while the campaign is an editable draft.")
         serializer = CampaignMediaUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             campaign = self.get_campaign(slug, lock=True)
-            if campaign.status not in EDITABLE_CAMPAIGN_STATUSES:
+            if not _can_change_media(campaign):
                 raise ValidationError("Media can only be uploaded while the campaign is an editable draft.")
             data = serializer.validated_data
             client_upload_id = data.get("client_upload_id")
@@ -451,6 +512,7 @@ class CampaignMediaView(APIView):
                 alt_text=data.get("alt_text", ""),
                 sort_order=data.get("sort_order", 0),
                 client_upload_id=client_upload_id,
+                is_public=_stays_live_on_edit(campaign),
                 uploaded_by=request.user,
             )
         return Response(CampaignMediaSerializer(media, context={"request": request}).data, status=status.HTTP_201_CREATED)
@@ -464,7 +526,7 @@ class CampaignMediaDetailView(APIView):
             campaign = get_object_or_404(Campaign.objects.select_for_update(of=("self",)), slug=slug)
             if not can_manage_campaign(request.user, campaign):
                 raise PermissionDenied()
-            if campaign.status not in EDITABLE_CAMPAIGN_STATUSES:
+            if not _can_change_media(campaign):
                 raise ValidationError("Campaign media cannot be changed while the campaign is awaiting review or locked.")
             media = get_object_or_404(CampaignMedia, campaign=campaign, pk=media_id)
             serializer = CampaignMediaUpdateSerializer(media, data=request.data, partial=True)
@@ -477,7 +539,7 @@ class CampaignMediaDetailView(APIView):
             campaign = get_object_or_404(Campaign.objects.select_for_update(of=("self",)), slug=slug)
             if not can_manage_campaign(request.user, campaign):
                 raise PermissionDenied()
-            if campaign.status not in EDITABLE_CAMPAIGN_STATUSES:
+            if not _can_change_media(campaign):
                 raise ValidationError("Campaign media cannot be changed while the campaign is awaiting review or locked.")
             media = get_object_or_404(CampaignMedia, campaign=campaign, pk=media_id)
             stored_file = media.file

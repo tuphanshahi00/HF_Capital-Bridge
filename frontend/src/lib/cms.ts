@@ -52,7 +52,7 @@ export function newBlock(type: string): Block {
     case "hero": return { id, type, eyebrow: "Capital Bridge", title: "A headline that earns attention", subtitle: "One honest sentence that tells people what happens next.", cta_label: "Explore projects", cta_href: "/discover" };
     case "text": return { id, type, heading: "Section heading", body: "Write plain text here. Blank lines start a new paragraph." };
     case "stats": return { id, type, heading: "By the numbers", items: [{ label: "Projects", value: "0" }, { label: "Districts", value: "0" }] };
-    case "features": return { id, type, heading: "What makes it different", items: [{ title: "Verified", text: "Every project is reviewed before it goes live.", icon: "shield" }] };
+    case "features": return { id, type, heading: "What makes it different", items: [{ title: "Moderated", text: "Staff can remove projects that break the rules.", icon: "shield" }] };
     case "quote": return { id, type, text: "A short quote that says it better than we can.", author: "Name", role: "Role" };
     case "cta": return { id, type, title: "Ready to begin?", text: "Tell us about your idea.", label: "Start a campaign", href: "/creator/new" };
     case "faq": return { id, type, heading: "Questions", items: [{ q: "A question?", a: "A clear answer." }] };

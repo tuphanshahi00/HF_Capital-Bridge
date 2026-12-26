@@ -31,11 +31,11 @@ export default function Investor({ tab, sub }: { tab?: string; sub?: string }) {
   const { user, loading } = useSession();
   useEffect(() => { if (!loading && !user) navigate("/login?next=/investor"); }, [loading, user]);
   const verifiedEmail = !!user?.email_verified;
-  const follows = useLoad(async () => user ? rows(await get<Follow[] | { results: Follow[] }>("/community/follows/")) : [], [user?.id]);
-  const contributions = useLoad(async () => verifiedEmail ? rows(await get<Contribution[] | { results: Contribution[] }>("/payments/contributions/")) : [], [user?.id, verifiedEmail]);
-  const orders = useLoad(async () => verifiedEmail ? rows(await get<Order[] | { results: Order[] }>("/fulfilment/backer/orders/")) : [], [user?.id, verifiedEmail]);
-  const notifications = useLoad(async () => verifiedEmail ? await get<{ results: Note[]; unread_count: number }>("/community/notifications/") : { results: [], unread_count: 0 }, [user?.id, verifiedEmail]);
-  const verification = useLoad(async () => verifiedEmail ? await get<VerificationCase[]>("/auth/me/verification-cases/") : [], [user?.id, verifiedEmail]);
+  const follows = useLoad(async () => (["overview", "following"].includes(current) && user) ? rows(await get<Follow[] | { results: Follow[] }>("/community/follows/")) : [], [user?.id, current], "investor:follows");
+  const contributions = useLoad(async () => (["overview", "backing"].includes(current) && verifiedEmail) ? rows(await get<Contribution[] | { results: Contribution[] }>("/payments/contributions/")) : [], [user?.id, verifiedEmail, current], "investor:contributions");
+  const orders = useLoad(async () => (["overview", "preorders"].includes(current) && verifiedEmail) ? rows(await get<Order[] | { results: Order[] }>("/fulfilment/backer/orders/")) : [], [user?.id, verifiedEmail, current], "investor:preorders");
+  const notifications = useLoad(async () => (["overview", "notifications"].includes(current) && verifiedEmail) ? await get<{ results: Note[]; unread_count: number }>("/community/notifications/") : { results: [], unread_count: 0 }, [user?.id, verifiedEmail, current], "investor:notifications");
+  const verification = useLoad(async () => (["overview", "verification"].includes(current) && verifiedEmail) ? await get<VerificationCase[]>("/auth/me/verification-cases/") : [], [user?.id, verifiedEmail, current], "investor:verification");
   const paymentOptions = useLoad(() => get<PayOptions>("/payments/options/"), []);
   if (loading || !user) return <main className="app-boot"><span className="spin" /></main>;
   const investorCase = verification.data?.find((item) => item.applicant_type === "investor");

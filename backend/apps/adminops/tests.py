@@ -1,7 +1,9 @@
 from datetime import timedelta
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -435,3 +437,34 @@ class IdentityVerificationReviewTests(APITestCase):
         self.client.post(f"/api/v1/admin/identity-verification-cases/{self.case.pk}/review/", {"decision": "verified", "reason": "Evidence reference checked"}, format="json")
         final = self.client.post(f"/api/v1/admin/identity-verification-cases/{self.case.pk}/review/", {"decision": "verified", "reason": "Attempt self finalization"}, format="json")
         self.assertEqual(final.status_code, 403)
+
+
+class AdminListPagingTests(APITestCase):
+    def setUp(self):
+        self.admin = verified(User.objects.create_superuser(
+            email="paging-admin@example.test", password="Very-Strong-Admin-Password-123!"
+        ))
+        for n in range(30):
+            User.objects.create_user(email=f"paged{n}@example.test", password="Very-Strong-User-Password-123!")
+        self.client.force_login(self.admin)
+
+    def test_users_are_paged_and_counted(self):
+        data = self.client.get("/api/v1/admin/users/?page=2&page_size=25").json()
+        self.assertEqual((data["count"], data["page"], data["pages"], len(data["results"])), (31, 2, 2, 6))
+
+    def test_search_and_bad_paging_values(self):
+        data = self.client.get("/api/v1/admin/users/?search=paged7@&page=abc&page_size=-4").json()
+        self.assertEqual((data["count"], data["page"]), (1, 1))
+
+    def test_user_list_query_count_does_not_grow_per_row(self):
+        with CaptureQueriesContext(connection) as small:
+            self.client.get("/api/v1/admin/users/?page_size=2")
+        with CaptureQueriesContext(connection) as large:
+            self.client.get("/api/v1/admin/users/?page_size=25")
+        self.assertEqual(len(small), len(large))
+
+    def test_every_list_endpoint_responds(self):
+        for name in ("users", "creators", "campaigns", "organizations", "payments", "refunds",
+                     "payouts", "reports", "audit-logs", "support", "feedback"):
+            response = self.client.get(f"/api/v1/admin/{name}/?search=x&page=3&status=")
+            self.assertEqual(response.status_code, 200, name)

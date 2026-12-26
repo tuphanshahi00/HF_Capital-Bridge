@@ -48,7 +48,7 @@ export function Bar({ pct, tone = "forest" }: { pct: number; tone?: "forest" | "
   const c = tone === "forest" ? "bg-forest" : tone === "sage" ? "bg-sage" : tone === "amber" ? "bg-[#C28A2B]" : "bg-[#BFC4C0]";
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas" role="progressbar" aria-label="Progress" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <motion.div className={`h-full rounded-full ${c}`} initial={{ width: 0 }} animate={{ width: `${Math.max(0, Math.min(100, pct))}%` }} transition={{ duration: 0.8, ease: EASE }} />
+      <motion.div className={`h-full w-full origin-left rounded-full ${c}`} initial={{ scaleX: 0 }} animate={{ scaleX: Math.max(0, Math.min(100, pct)) / 100 }} transition={{ duration: 0.5, ease: EASE }} />
     </div>
   );
 }
@@ -69,6 +69,6 @@ export function SummaryStrip({ items }: { items: Array<{ label: string; value: n
 }
 
 export function Stagger({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <motion.div className={className} initial="hidden" animate="show" transition={{ staggerChildren: 0.06, delayChildren: 0.04 }}>{children}</motion.div>;
+  return <motion.div className={className} initial="hidden" animate="show" transition={{ staggerChildren: 0.03 }}>{children}</motion.div>;
 }
-export const rise = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } } };
+export const rise = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.25, ease: EASE } } };

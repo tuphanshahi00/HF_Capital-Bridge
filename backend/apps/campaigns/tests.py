@@ -1,6 +1,7 @@
 from datetime import timedelta
 from decimal import Decimal
 import tempfile
+from django.test import override_settings
 from django.utils import timezone
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
@@ -1108,3 +1109,45 @@ class RowLockQueryTests(APITestCase):
         from apps.campaigns.models import Campaign
         qs = Campaign.objects.select_related("creator", "organization").select_for_update(of=("self",))
         self.assertTrue(qs.query.select_for_update_of == ("self",))
+
+
+@override_settings(CAMPAIGN_INSTANT_PUBLISH=True)
+class InstantPublishTests(IsolatedCampaignMediaStorageMixin, APITestCase):
+    def setUp(self):
+        super().setUp()
+        self.creator = User.objects.create_user(email="instant@example.test", password="Very-Strong-Test-Password-123!", display_name="Instant")
+        self.creator.email_verified_at = timezone.now()
+        self.creator.save(update_fields=["email_verified_at"])
+        self.client.force_login(self.creator)
+        created = self.client.post("/api/v1/campaigns/", {
+            "title": "Village clinic", "slug": "village-clinic", "short_description": "A small clinic",
+            "story": "Why the clinic matters.", "category": "health", "beneficiary_name": "Ward 4", "goal_amount": "50000",
+        }, format="json")
+        self.assertEqual(created.status_code, 201)
+
+    def publish(self):
+        return self.client.post("/api/v1/campaigns/village-clinic/submit/", {"confirm_accuracy": True}, format="json")
+
+    def listed(self, category="health"):
+        return [row["slug"] for row in self.client.get(f"/api/v1/campaigns/?category={category}").json()]
+
+    def test_publish_lists_project_in_its_category_with_payments_off(self):
+        self.assertEqual(self.listed(), [])
+        response = self.publish()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.listed(), ["village-clinic"])
+        self.assertEqual(self.listed("arts"), [])
+        self.assertEqual(response.data["payment_eligibility"], "disabled")
+        self.assertEqual(response.data["campaign_verification_status"], "not_started")
+
+    def test_editing_keeps_the_project_listed(self):
+        self.publish()
+        response = self.client.patch("/api/v1/campaigns/village-clinic/studio/", {"title": "Village clinic 2"}, format="json")
+        self.assertEqual((response.status_code, response.data["status"]), (200, "published"))
+        self.assertEqual(self.listed(), ["village-clinic"])
+
+    def test_a_hidden_project_cannot_be_republished(self):
+        self.publish()
+        Campaign.objects.filter(slug="village-clinic").update(status=Campaign.Status.REJECTED)
+        self.assertEqual(self.publish().status_code, 400)
+        self.assertEqual(self.listed(), [])

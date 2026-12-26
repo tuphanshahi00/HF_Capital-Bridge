@@ -23,7 +23,7 @@ export default function Discover({ query }: { query: URLSearchParams }) {
     <main className="page-top discover">
       <header className="container page-head">
         <h1 className="h1">{category ? `${category[0].toUpperCase()}${category.slice(1)} projects` : "All projects"}</h1>
-        <p className="muted">{loading ? "Loading…" : `${shown.length} project${shown.length === 1 ? "" : "s"}`} · every project is reviewed before it is listed.</p>
+        <p className="muted">{loading ? "Loading…" : `${shown.length} project${shown.length === 1 ? "" : "s"}`}</p>
       </header>
 
       <div className="container filters">

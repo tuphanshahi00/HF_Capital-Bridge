@@ -22,14 +22,14 @@ export function Footer() {
     <footer className="ft">
       <div className="container">
         <Reveal className="ft-cta">
-          <div><h2>Have a project Nepal should see?</h2><p>It's free to draft and submit. You only go live once a reviewer approves it.</p></div>
+          <div><h2>Have a project Nepal should see?</h2><p>It's free to start. Publish when you're ready.</p></div>
           <Link to={user ? "/creator/new" : "/register"} className="btn btn-lg btn-light shine">Start a project <ArrowRight size={16} /></Link>
         </Reveal>
       </div>
       <div className="container ft-main">
         <Reveal className="ft-brand">
           <Logo dark />
-          <p>Crowdfunding for projects in Nepal. Creators share a plan, backers follow it, and every project is reviewed first.</p>
+          <p>Crowdfunding for projects in Nepal. Creators share a plan, backers follow it, and staff can remove projects that break the rules.</p>
           <span className="ft-tag">Build · Grow · Prosper</span>
         </Reveal>
         {COLS.map(([title, links], i) => (

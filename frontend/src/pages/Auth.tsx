@@ -182,7 +182,7 @@ export default function Auth({ mode, query }: { mode: Mode; query: URLSearchPara
         </div>
         <div className="aa-foot">
           {stats && stats.supporters > 0 ? <div className="aa-stats"><div><b>{stats.projects}</b><small>projects</small></div><div><b>{stats.supporters}</b><small>supporters</small></div><div><b>{nprShort(Number(stats.raised_npr), "en")}</b><small>raised</small></div></div> : null}
-          <p><ShieldCheck size={13} /> Every project is reviewed by a person before it goes live.</p>
+          <p><ShieldCheck size={13} /> Projects that break the rules are removed.</p>
         </div>
       </aside>
       <section className="auth-card">

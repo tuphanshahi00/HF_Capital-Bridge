@@ -1,8 +1,10 @@
 import { Forbidden } from "../components/ErrorViews";
 import { ClipboardCheck, CreditCard, FileText, Flag, Lightbulb, LayoutDashboard, LifeBuoy, ScrollText, Users, ShieldCheck } from "lucide-react";
-import { ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Building2, MessageSquare, PenLine } from "lucide-react";
+import { AdminTable, listPath, type Col, type Row } from "../components/admin/AdminTable";
 import { useToast } from "../components/Toast";
-import { ApiError, get, mediaUrl, post } from "../lib/api";
+import { ApiError, get, mediaUrl, patch, post, seen } from "../lib/api";
 import { dateLabel, npr } from "../lib/format";
 import { Link, navigate } from "../lib/router";
 import { useSession } from "../lib/session";
@@ -15,32 +17,18 @@ import { motion } from "framer-motion";
 
 const NAV: Array<[string, string, typeof Users]> = [
   ["overview", "Overview", LayoutDashboard], ["review", "Review queue", ClipboardCheck], ["kyc", "Identity checks", ShieldCheck], ["ideas", "All projects", Lightbulb], ["users", "Users", Users],
+  ["organizations", "Organizations", Building2], ["creators", "Creators", PenLine], ["feedback", "Feedback", MessageSquare],
   ["reports", "Reports", Flag], ["payments", "Payments", CreditCard], ["support", "Support", LifeBuoy], ["audit", "Audit log", ScrollText],
 ];
-type Row = Record<string, unknown>;
-type Col = [key: string, label: string, render?: (v: unknown, row: Row) => ReactNode];
 const TONE = (s: string) => (["published", "active", "approved", "succeeded", "resolved", "identity_verified", "completed", "success"].includes(s) ? "ok" : ["rejected", "failed", "inactive", "suspended", "denied", "failure"].includes(s) ? "bad" : ["draft", "pending", "requested", "email_unverified", "open", "changes_requested"].includes(s) ? "warn" : "info");
 const status = (v: unknown) => <span className={`badge ${TONE(String(v))}`}>{String(v ?? "").replace(/_/g, " ")}</span>;
 const date = (v: unknown) => (v ? dateLabel(String(v)) : "–");
 const money = (v: unknown) => (v == null || v === "" ? "–" : npr(String(v)));
 
-function Data({ path, cols, empty, filter }: { path: string; cols: Col[]; empty: string; filter?: (r: Row) => boolean }) {
-  const { data, loading, error } = useLoad(() => get<{ results: Row[] } | Row[]>(path), [path]);
-  if (loading) return <div className="skeleton" style={{ height: 200 }} />;
-  if (error) return <div className="notice err">{error instanceof ApiError && error.status === 403 ? "Your role doesn't include this section." : error.message}</div>;
-  const all = Array.isArray(data) ? data : data?.results || [];
-  const list = filter ? all.filter(filter) : all;
-  if (!list.length) return <div className="panel empty"><p className="muted">{empty}</p></div>;
-  return (
-    <div className="table-card"><table><thead><tr>{cols.map(([k, l]) => <th key={k}>{l}</th>)}</tr></thead>
-      <tbody>{list.map((r, i) => <tr key={String(r.id ?? i)}>{cols.map(([k, , render]) => <td key={k}>{render ? render(r[k], r) : String(r[k] ?? "–")}</td>)}</tr>)}</tbody></table></div>
-  );
-}
-
 const iconFor = (label: string) => { const l = label.toLowerCase(); return l.includes("user") ? Users : l.includes("review") ? ClipboardCheck : l.includes("campaign") || l.includes("project") ? Lightbulb : l.includes("report") ? Flag : l.includes("support") ? LifeBuoy : l.includes("refund") || l.includes("payout") || l.includes("contribution") || l.includes("payment") || l.includes("order") ? CreditCard : LayoutDashboard; };
 function Overview() {
-  const m = useLoad(() => get<{ metrics: Array<{ key: string; label: string; value: number }> }>("/admin/dashboard/"), []);
-  const a = useLoad(() => get<{ metrics?: Array<{ key: string; label: string; value: number | string }>; campaign_statuses?: Array<{ status: string; total: number }> }>("/admin/analytics/"), []);
+  const m = useLoad(() => get<{ metrics: Array<{ key: string; label: string; value: number }>; recent_activity?: Array<{ id: string; actor: string; action: string; outcome: string; created_at: string }> }>("/admin/dashboard/"), [], "admin:metrics");
+  const a = useLoad(() => get<{ metrics?: Array<{ key: string; label: string; value: number | string }>; campaign_statuses?: Array<{ status: string; total: number }> }>("/admin/analytics/"), [], "admin:analytics");
   const statuses = (a.data?.campaign_statuses || []).map((s) => ({ label: s.status.replace(/_/g, " "), value: s.total }));
   const max = Math.max(1, ...statuses.map((s) => s.value));
   const total = statuses.reduce((n, s) => n + s.value, 0);
@@ -58,6 +46,11 @@ function Overview() {
             </Card>
             <Card><CardHead title="Share by status" /><Donut data={statuses} total={total} centre="projects" /></Card>
           </motion.div>
+        )}
+        {!!m.data?.recent_activity?.length && (
+          <motion.div variants={rise}><Card><CardHead title="Recent activity" hint="Latest staff actions" />
+            <ul className="m-0 grid list-none gap-2 p-0 text-sm">{m.data.recent_activity.map((e) => <li key={e.id} className="flex flex-wrap justify-between gap-2 border-t border-line pt-2"><span><b className="text-ink">{e.actor}</b> <span className="text-mute">{e.action.replace(/[._]/g, " ")}</span></span><span className="text-mute">{date(e.created_at)}</span></li>)}</ul>
+          </Card></motion.div>
         )}
       </Stagger>
       {a.error && !(a.error instanceof ApiError && a.error.status === 403) && <div className="notice err">{a.error.message}</div>}
@@ -154,7 +147,7 @@ function ReviewQueueItem({ c, canAssign, reviewers, reviewersLoading, reloadQueu
 }
 
 function ReviewQueue({ canAssign }: { canAssign: boolean }) {
-  const { data, loading, error, reload } = useLoad(async () => listRows(await get<QItem[] | { results?: QItem[] }>("/campaigns/review-queue/")), []);
+  const { data, loading, error, reload } = useLoad(async () => listRows(await get<QItem[] | { results?: QItem[] }>("/campaigns/review-queue/")), [], "admin:queue");
   const reviewers = useLoad(async () => {
     if (!canAssign) return [];
     const result = await get<{ results?: Reviewer[] }>("/admin/users/?status=active");
@@ -169,16 +162,75 @@ function ReviewQueue({ canAssign }: { canAssign: boolean }) {
   </div>;
 }
 
-function Ideas() {
-  const [q, setQ] = useState(""); const [st, setSt] = useState("");
-  const path = `/admin/campaigns/?${new URLSearchParams({ ...(q ? { search: q } : {}), ...(st ? { status: st } : {}) })}`;
+const CAMPAIGN_STATUSES = ["draft", "submitted", "under_review", "changes_requested", "approved", "published", "rejected", "completed"];
+
+type Choice = [value: string, label: string];
+function RowAction({ title, choices, noteLabel, minNote, onSubmit, onClose }: { title: string; choices: Choice[]; noteLabel: string; minNote: (value: string) => number; onSubmit: (value: string, note: string) => Promise<unknown>; onClose: () => void }) {
+  const toast = useToast();
+  const [value, setValue] = useState(choices[0][0]);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (note.trim().length < minNote(value)) { toast(`${noteLabel} needs at least ${minNote(value)} characters.`, "err"); return; }
+    setBusy(true);
+    try { await onSubmit(value, note.trim()); toast("Saved.", "ok"); onClose(); }
+    catch (e) { toast((e as Error).message, "err"); setBusy(false); }
+  };
+  return <div className="panel stack" role="group" aria-label={title}>
+    <b>{title}</b>
+    <select className="plain-input" aria-label="New value" value={value} onChange={(e) => setValue(e.target.value)}>{choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+    <input className="plain-input" autoFocus placeholder={noteLabel} aria-label={noteLabel} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
+    <div className="row-inline"><button className="btn btn-primary btn-sm" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</button><button className="btn btn-ghost btn-sm" disabled={busy} onClick={onClose}>Cancel</button></div>
+  </div>;
+}
+
+/** A list whose rows can be edited through one form above the table. */
+function ActionList({ base, cols, empty, statuses, can, label, title, choices, noteLabel, minNote, submit }: { base: string; cols: Col[]; empty: string; statuses?: string[]; can: boolean; label: string; title: (r: Row) => string; choices: (r: Row) => Choice[]; noteLabel: string; minNote: (value: string) => number; submit: (r: Row, value: string, note: string) => Promise<unknown> }) {
+  const [row, setRow] = useState<Row | null>(null);
+  const [version, setVersion] = useState(0);
+  return <div className="stack">
+    {row && <RowAction key={String(row.id)} title={title(row)} choices={choices(row)} noteLabel={noteLabel} minNote={minNote} onClose={() => setRow(null)} onSubmit={async (value, note) => { await submit(row, value, note); setVersion((v) => v + 1); }} />}
+    <AdminTable base={base} cols={cols} empty={empty} statuses={statuses} version={version} actions={can ? (r) => <button className="btn btn-sm" onClick={() => { setRow(r); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{label}</button> : undefined} />
+  </div>;
+}
+
+const words = (values: string[]): Choice[] => values.map((v) => [v, v.replace(/_/g, " ")]);
+const TICKET_STATUSES = ["open", "in_progress", "waiting", "resolved", "closed"];
+const FEEDBACK_STATUSES = ["new", "reviewing", "acknowledged", "closed"];
+/** The row's current status goes first so that opening the form changes nothing by itself. */
+const currentFirst = (current: unknown, all: string[]) => words([String(current), ...all.filter((s) => s !== current)].filter((s) => all.includes(s)));
+
+const USER_COLS: Col[] = [["display_name", "Name"], ["email", "Email"], ["role", "Role"], ["email_verified", "Verified", (v) => (v ? "Yes" : "No")], ["status", "Account", status], ["created_at", "Joined", date]];
+const PROJECT_COLS: Col[] = [["title", "Project"], ["creator_name", "Creator"], ["category", "Category"], ["status", "Status", status], ["created_at", "Created", date]];
+
+function Payments() {
+  const [t, setT] = useState<"payments" | "refunds" | "payouts">("payments");
   return (
     <div className="stack">
-      <div className="row-inline"><input className="plain-input" placeholder="Search title or creator email" value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 260 }} />
-        <select className="plain-input" value={st} onChange={(e) => setSt(e.target.value)}><option value="">All statuses</option>{["draft", "submitted", "under_review", "changes_requested", "approved", "published", "rejected", "completed"].map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}</select></div>
-      <Data path={path} empty="No projects match." cols={[["title", "Project"], ["creator_name", "Creator"], ["category", "Category"], ["status", "Status", status], ["created_at", "Created", date]]} />
+      <div className="notice">Read-only. Refund and payout approvals need the three-person finance workflow, which is not part of this panel.</div>
+      <div className="seg">{(["payments", "refunds", "payouts"] as const).map((k) => <button key={k} className={t === k ? "on" : ""} onClick={() => setT(k)}>{k}</button>)}</div>
+      {t === "payments" && <AdminTable key={t} base="/admin/payments/" empty="No payment attempts." cols={[["reference", "Reference"], ["campaign_title", "Project"], ["amount", "Amount", money], ["provider", "Provider"], ["status", "Status", status], ["created_at", "Date", date]]} />}
+      {t === "refunds" && <AdminTable key={t} base="/admin/refunds/" empty="No refunds." cols={[["reference", "Reference"], ["amount", "Amount", money], ["status", "Status", status], ["requested_at", "Requested", date]]} />}
+      {t === "payouts" && <AdminTable key={t} base="/admin/payouts/" empty="No payouts." cols={[["creator_name", "Creator"], ["amount", "Amount", money], ["status", "Status", status], ["requested_at", "Requested", date]]} />}
     </div>
   );
+}
+
+/** Warm the cache for the first page of each list this role can open, one request at a time. */
+const PREFETCH: Array<[section: string, base: string]> = [["ideas", "/admin/campaigns/"], ["users", "/admin/users/"], ["payments", "/admin/payments/"], ["support", "/admin/support/"], ["organizations", "/admin/organizations/"], ["audit", "/admin/audit-logs/"]];
+function usePrefetch(sections: string) {
+  useEffect(() => {
+    let stopped = false;
+    void (async () => {
+      for (const [section, base] of PREFETCH) {
+        if (stopped) return;
+        const path = listPath(base);
+        if (!sections.split(",").includes(section) || seen.has(`admin:${path}`)) continue;
+        try { const data = await get(path); if (!stopped) seen.set(`admin:${path}`, data); } catch { /* the tab shows the error when opened */ }
+      }
+    })();
+    return () => { stopped = true; };
+  }, [sections]);
 }
 
 type KycCase = { id: string; applicant_email: string; applicant_name?: string; applicant_type: "creator" | "investor"; status: string; submitted_at?: string; reviewed_by?: string | null; evidence_reference_present: boolean; policy_version: string };
@@ -223,24 +275,13 @@ function IdentityChecks({ canFinalize, currentEmail }: { canFinalize: boolean; c
   </div>;
 }
 
-function Payments() {
-  const [t, setT] = useState<"payments" | "refunds" | "payouts">("payments");
-  return (
-    <div className="stack">
-      <div className="notice">Read-only. Refund and payout approvals need the three-person finance workflow, which is not part of this panel.</div>
-      <div className="seg">{(["payments", "refunds", "payouts"] as const).map((k) => <button key={k} className={t === k ? "on" : ""} onClick={() => setT(k)}>{k}</button>)}</div>
-      {t === "payments" && <Data path="/admin/payments/" empty="No payment attempts." cols={[["reference", "Reference"], ["campaign_title", "Project"], ["amount", "Amount", money], ["provider", "Provider"], ["status", "Status", status], ["created_at", "Date", date]]} />}
-      {t === "refunds" && <Data path="/admin/refunds/" empty="No refunds." cols={[["reference", "Reference"], ["amount", "Amount", money], ["status", "Status", status], ["requested_at", "Requested", date]]} />}
-      {t === "payouts" && <Data path="/admin/payouts/" empty="No payouts." cols={[["creator_name", "Creator"], ["amount", "Amount", money], ["status", "Status", status], ["requested_at", "Requested", date]]} />}
-    </div>
-  );
-}
-
 export default function Admin({ tab }: { tab?: string }) {
   const { user, loading, isStaff } = useSession();
   const requested = NAV.some(([k]) => k === tab) ? (tab as string) : "overview";
   const current = canAccessAdminSection(requested, user?.roles || [], !!user?.is_superuser) ? requested : "overview";
   const visibleNav = NAV.filter(([key]) => canAccessAdminSection(key, user?.roles || [], !!user?.is_superuser));
+  usePrefetch(isStaff ? visibleNav.map(([key]) => key).join(",") : "");
+  const isAdmin = !!user?.is_superuser || (user?.roles || []).includes("administrator");
   useEffect(() => { if (!loading && !user) navigate("/login?next=/admin"); }, [loading, user]);
   useEffect(() => { if (!loading && user && requested !== current) navigate("/admin", { replace: true }); }, [loading, user, requested, current]);
   if (loading || !user) return <main className="dash"><div className="skeleton" style={{ height: 320, flex: 1, margin: 32 }} /></main>;
@@ -250,12 +291,25 @@ export default function Admin({ tab }: { tab?: string }) {
       {current === "overview" && <Overview />}
       {current === "review" && <ReviewQueue canAssign={!!user.is_superuser || (user.roles || []).includes("administrator")} />}
       {current === "kyc" && <IdentityChecks canFinalize={!!user.is_superuser || (user.roles || []).includes("administrator")} currentEmail={user.email || ""} />}
-      {current === "ideas" && <Ideas />}
-      {current === "users" && <Data path="/admin/users/" empty="No users." cols={[["display_name", "Name"], ["email", "Email"], ["role", "Role"], ["email_verified", "Verified"], ["status", "Account", status]]} />}
-      {current === "reports" && <Data path="/admin/reports/" empty="No open reports." cols={[["campaign_title", "Project"], ["reason", "Reason"], ["status", "Status", status], ["created_at", "Reported", date]]} />}
+      {current === "ideas" && <ActionList key="ideas" base="/admin/campaigns/" empty="No projects yet." statuses={CAMPAIGN_STATUSES} cols={PROJECT_COLS} can={isAdmin || (user.roles || []).includes("moderator")} label="Hide"
+        title={(r) => `Hide from the website: ${String(r.title)}`} choices={() => [["hide", "Hide this project"]]} noteLabel="Reason" minNote={() => 10}
+        submit={(r, _value, reason) => post(`/admin/campaigns/${String(r.id)}/hide/`, { reason })} />}
+      {current === "users" && <ActionList key="users" base="/admin/users/" empty="No users yet." cols={USER_COLS} can={isAdmin} label="Change access"
+        title={(r) => `Account access for ${String(r.email)}`} choices={(r) => (r.status === "active" ? [["false", "Deactivate account"]] : [["true", "Activate account"]])}
+        noteLabel="Reason" minNote={() => 10} submit={(r, value, reason) => post(`/admin/users/${String(r.id)}/status/`, { is_active: value === "true", reason })} />}
+      {current === "organizations" && <AdminTable key="organizations" base="/admin/organizations/" empty="No organizations yet." cols={[["name", "Organization"], ["organization_type", "Type"], ["creator_name", "Owner"], ["verification_status", "Verification", status], ["created_at", "Created", date]]} />}
+      {current === "creators" && <AdminTable key="creators" base="/admin/creators/" empty="No creators yet." cols={[["creator_name", "Creator"], ["email", "Email"], ["campaign_count", "Projects"], ["verification_status", "Email check", status], ["status", "Account", status]]} />}
+      {current === "feedback" && <ActionList key="feedback" base="/admin/feedback/" empty="No feedback yet." statuses={FEEDBACK_STATUSES} can label="Respond"
+        cols={[["topic", "Topic"], ["message", "Message"], ["rating", "Rating"], ["status", "Status", status], ["created_at", "Sent", date]]}
+        title={(r) => `Respond to feedback: ${String(r.topic)}`} choices={(r) => currentFirst(r.status, FEEDBACK_STATUSES)}
+        noteLabel="Staff response" minNote={() => 0} submit={(r, value, note) => patch(`/admin/feedback/${String(r.id)}/`, { status: value, staff_response: note || String(r.staff_response || "") })} />}
+      {current === "reports" && <AdminTable key="reports" base="/admin/reports/" empty="No reports." statuses={["open"]} initialStatus="open" cols={[["campaign_title", "Project"], ["reason", "Reason"], ["status", "Status", status], ["created_at", "Reported", date]]} />}
       {current === "payments" && <Payments />}
-      {current === "support" && <Data path="/admin/support/" empty="No support tickets." cols={[["subject", "Subject"], ["status", "Status", status], ["created_at", "Opened", date]]} />}
-      {current === "audit" && <Data path="/admin/audit-logs/" empty="No audit events." cols={[["created_at", "When", date], ["actor", "Actor"], ["action", "Action"], ["target_type", "Target"], ["outcome", "Outcome", status]]} />}
+      {current === "support" && <ActionList key="support" base="/admin/support/" empty="No support tickets." statuses={TICKET_STATUSES} can label="Update"
+        cols={[["subject", "Subject"], ["requester_email", "From"], ["message", "Message"], ["priority", "Priority"], ["status", "Status", status], ["created_at", "Opened", date]]}
+        title={(r) => `Update ticket: ${String(r.subject)}`} choices={(r) => currentFirst(r.status, TICKET_STATUSES)}
+        noteLabel="Resolution note" minNote={(v) => (v === "resolved" || v === "closed" ? 5 : 0)} submit={(r, value, note) => patch(`/admin/support/${String(r.id)}/`, { status: value, resolution_note: note || String(r.resolution_note || "") })} />}
+      {current === "audit" && <AdminTable key="audit" base="/admin/audit-logs/" empty="No audit events." cols={[["created_at", "When", date], ["actor", "Actor"], ["action", "Action"], ["target_type", "Target"], ["outcome", "Outcome", status]]} />}
     </PanelShell>
   );
 }

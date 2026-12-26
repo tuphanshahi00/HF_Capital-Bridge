@@ -51,7 +51,7 @@ export function StaggerItem({ children, className, y = 14 }: { children: ReactNo
   return <motion.div className={className} variants={{ hidden: { opacity: 0, y }, show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } } }}>{children}</motion.div>;
 }
 
-export function Counter({ value, prefix = "", suffix = "", duration = 1.2, decimals = 0, className }: { value: number; prefix?: string; suffix?: string; duration?: number; decimals?: number; className?: string }) {
+export function Counter({ value, prefix = "", suffix = "", duration = 0.6, decimals = 0, className }: { value: number; prefix?: string; suffix?: string; duration?: number; decimals?: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.6 });
   const reduce = useReducedMotion();
@@ -109,6 +109,6 @@ export function Marquee({ children, speed = 40, className }: { children: ReactNo
 /** Page-level fade/slide used by the shell. */
 export function PageTransition({ pathKey, children }: { pathKey: string; children: ReactNode }) {
   const reduce = useReducedMotion();
-  return <motion.div key={pathKey} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>;
+  return <motion.div key={pathKey} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>;
 }
 export function Cursor() { return null; }

@@ -1,0 +1,22 @@
+.adm-bar, .adm-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adm-search { flex: 1 1 220px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--border-hairline); border-radius: 14px; background: var(--bg-surface); }
+.adm-search:focus-within { border-color: var(--accent-forest); box-shadow: 0 0 0 3px rgba(30, 77, 59, .12); }
+.adm-search input { flex: 1; min-width: 0; height: 40px; border: 0; outline: 0; background: transparent; color: inherit; }
+.adm-pager { justify-content: flex-end; font-size: 13px; font-variant-numeric: tabular-nums; }
+.adm-pager span { margin-right: auto; color: var(--muted); }
+.adm-scroll { overflow-x: auto; }
+.adm-ghost { display: grid; gap: 10px; padding: 16px; } .adm-ghost .skeleton { height: 30px; }
+.up-tray { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 400; display: grid; gap: 8px; width: min(360px, calc(100vw - 32px)); max-height: 50vh; overflow-y: auto; }
+.up-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border-hairline); border-radius: 16px; background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 10px 30px rgba(20, 23, 21, .14); }
+.up-thumb { flex: none; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 10px; background: var(--bg-surface-muted); }
+.up-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.up-body { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.up-body b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
+.up-body small { font-size: 12px; }
+.up-bar { height: 5px; overflow: hidden; border-radius: 5px; background: var(--accent-mint-soft); }
+.up-bar i { display: block; height: 100%; background: var(--accent-forest); transition: width .2s linear; }
+.up-row.processing .up-bar i { animation: up-pulse 1s ease-in-out infinite alternate; }
+.up-row.error small, .up-row.error > svg { color: var(--accent-danger); }
+@keyframes up-pulse { to { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .up-row.processing .up-bar i { animation: none; } }
+.adm-scroll td { max-width: 320px; overflow-wrap: anywhere; }

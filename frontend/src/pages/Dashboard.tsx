@@ -1,5 +1,6 @@
 import { ArrowRight, Bell, Check, CheckCheck, Compass, HelpCircle, Heart, Lightbulb, LayoutDashboard, MessageSquare, Package, Plus, Receipt, Search, Settings, Wallet } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
+import { PageSkeleton } from "../components/Skeleton";
 import { Messages } from "../components/Messages";
 import { Settings as SettingsPage } from "../components/Settings";
 import { AppShell, ShellNav } from "../components/AppShell";
@@ -139,7 +140,7 @@ function Projects({ ideas }: { ideas: Campaign[] }) {
         <label className="flex h-10 min-w-[200px] flex-1 items-center gap-2 rounded-full border border-line bg-white px-4 sm:max-w-xs"><Search size={14} className="text-mute" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your projects" aria-label="Search your projects" className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none" style={{ boxShadow: "none" }} /></label>
         {([["all", "All"], ["draft", "Drafts"], ["review", "In review"], ["live", "Live"], ["done", "Completed"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setF(k)} aria-pressed={f === k} className={`h-10 rounded-full border px-4 text-sm font-semibold transition-colors ${f === k ? "border-charcoal bg-charcoal text-white" : "border-line bg-white text-mute hover:text-ink"}`}>{l}</button>)}
       </div>
-      {n === 0 && <Empty title="You haven't started a project yet" text="Drafts stay private until you submit them and a reviewer approves." action={<Link to="/dashboard/ideas/new" className="btn btn-primary">Start a project</Link>} />}
+      {n === 0 && <Empty title="You haven't started a project yet" text="Drafts stay private until you publish them." action={<Link to="/dashboard/ideas/new" className="btn btn-primary">Start a project</Link>} />}
       {n > 0 && list.length === 0 && <Card><p className="m-0 text-sm text-mute">No projects match.</p></Card>}
       <Stagger className="grid gap-4 md:grid-cols-2">{list.map((c) => <ProjectCard key={c.id} c={c} />)}</Stagger>
     </div>
@@ -160,14 +161,14 @@ export default function Dashboard({ tab, sub }: { tab?: string; sub?: string }) 
   useEffect(() => { if (!loading && !user) navigate("/login?next=/dashboard"); }, [loading, user]);
   useEffect(() => { if (user && !splashChecked) { const w = takeWelcome(user.id); if (w) setWelcome(w); setSplashChecked(true); } }, [user, splashChecked]);
   const verified = !!user?.email_verified;
-  const ideas = useLoad(async () => (user ? rows(await get<Campaign[]>("/campaigns/mine/")) : []), [user?.id]);
-  const follows = useLoad(async () => (user ? rows(await get<Follow[] | { results: Follow[] }>("/community/follows/")) : []), [user?.id]);
-  const notes = useLoad(async () => (verified ? await get<{ results: Note[]; unread_count: number }>("/community/notifications/") : { results: [], unread_count: 0 }), [user?.id, verified]);
-  const contribs = useLoad(async () => (verified ? rows(await get<Contribution[] | { results: Contribution[] }>("/payments/contributions/")) : []), [user?.id, verified]);
+  const ideas = useLoad(async () => (user ? rows(await get<Campaign[]>("/campaigns/mine/")) : []), [user?.id], "dashboard:ideas");
+  const follows = useLoad(async () => (["overview", "following"].includes(current) && user ? rows(await get<Follow[] | { results: Follow[] }>("/community/follows/")) : []), [user?.id, current], "dashboard:follows");
+  const notes = useLoad(async () => ((["overview", "notifications"].includes(current) && verified) ? await get<{ results: Note[]; unread_count: number }>("/community/notifications/") : { results: [], unread_count: 0 }), [user?.id, verified, current], "dashboard:notifications");
+  const contribs = useLoad(async () => ((["overview", "backing"].includes(current) && verified) ? rows(await get<Contribution[] | { results: Contribution[] }>("/payments/contributions/")) : []), [user?.id, verified, current], "dashboard:contributions");
   const orders = useLoad(async () => (verified && current === "preorders" ? rows(await get<Order[] | { results: Order[] }>("/fulfilment/backer/orders/")) : null), [user?.id, verified, current === "preorders"]);
   const pay = useLoad(() => get<PayOptions>("/payments/options/"), []);
 
-  if (loading || !user) return <main className="app-boot"><span className="spin" /></main>;
+  if (loading || !user) return <main><PageSkeleton /></main>;
   const unread = notes.data?.unread_count ?? 0;
   const paymentsOff = pay.data ? !pay.data.checkout_enabled : false;
   const first = (user.display_name || "there").split(" ")[0];
@@ -184,7 +185,7 @@ export default function Dashboard({ tab, sub }: { tab?: string; sub?: string }) 
       {!verified && <div className="notice warn-note">Verify your email to start projects and receive notifications. <Link to="/account" className="link-arrow">Open settings</Link></div>}
       {paymentsOff && (current === "backing" || current === "preorders" || current === "overview") && <div className="notice">{pay.data?.message || "Online payments are not enabled yet, so backing a project and pre-ordering are not open."}</div>}
 
-      {current === "overview" && (ideas.loading || contribs.loading || follows.loading) && <div className="page-loading"><span className="spin" /></div>}
+      {current === "overview" && (ideas.loading || contribs.loading || follows.loading) && <PageSkeleton />}
       {current === "overview" && !(ideas.loading || contribs.loading || follows.loading) && <Overview first={first} ideas={ideas.data || []} contribs={contribs.data || []} follows={follows.data || []} notes={notes.data?.results || []} verified={verified} />}
 
       {current === "messages" && (verified ? <Messages id={sub} /> : <p className="muted">Verify your email to use messages.</p>)}

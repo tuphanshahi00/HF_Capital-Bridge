@@ -377,3 +377,23 @@ Once that condition is resolved:
 No application source code was modified. Audit documentation was added/updated only. The supplied archive contains no `.git/` directory and no connected GitHub repository was available; **no Git commit was created or claimed**.
 
 The archive's integrity and static checks passed as recorded above. Stage 12A remains partial until the native project source is available and the mobile-specific deliverables can be inspected.
+
+
+## 18. Archive reconciliation follow-up — 26 December 2026
+
+The missing-source discrepancy was resolved by inspecting the additional older archive `HF_Capital-Bridge(1).zip`. It contains `capital-bridge/mobile/` with the existing Expo/React Native TypeScript app, app configuration, EAS configuration, screen modules, navigation, API/session modules, assets and tests. The source was recovered into the latest merged project at `mobile/`; the latest backend/web source was not replaced.
+
+The initial finding that the 25 December `HF_Capital-Bridge.zip` contained no `mobile/` directory remains accurate for that exact archive. Stage 12A is no longer blocked on locating source, but it is still **PARTIAL**: the full native screen/navigation/auth/API/creator/backer/security audit and actual Android/iOS device verification must now be completed against the recovered `mobile/` code. Do not scaffold a replacement application. See `docs/STAGE12B_MOBILE_INTEGRATION.md` for the source reconciliation and Stage 12B native work.
+
+
+## 19. Recovered-source audit completion update — 26 December 2026
+
+The follow-up audit has now inspected the actual recovered native source rather than relying on the missing-source ZIP. The existing navigator is mapped in `docs/STAGE12B_MOBILE_INTEGRATION.md`: startup phases (Splash → Onboarding → Welcome → App), a root stack for Main/Campaign/Auth/Verify/MyProjects/Forgot/NewProject, five bottom tabs (Home/Discover/Following/Inbox/Profile), and `capitalbridge://` deep links for campaign/inbox/discover/home. `Gate` is a signed-out empty-state component, not a navigator route.
+
+The recovered module inventory covers startup/onboarding, home/discovery, campaign detail/comments, authentication/verification/password-reset request, follows, notifications, profile/avatar, My Projects and donation draft creation. Creator editing, milestones, evidence upload and review-submission detail are not present as mobile features. Backer contribution history, payment checkout and reward fulfilment are also not present. There are no ordinary user-facing reviewer/finance/super-admin screens. The mobile app's disabled-payment messaging and the backend's category/permission/publishing gates are preserved.
+
+The existing mobile auth client uses credentialed requests, Django CSRF bootstrap and `X-CSRFToken`; actual cookie persistence across Android/iOS and app restarts remains unverified. Session refresh handling has been hardened to preserve the in-memory user on transient network/server failures. Request sequence guards now prevent stale view updates, but superseded HTTP requests are not yet cancelled.
+
+A private-data risk was corrected during this follow-up: `/campaigns/mine/` was being stored through the generic AsyncStorage cache. The cache key has been removed so creator-owned campaigns/drafts remain in memory only. A regression assertion covers this requirement.
+
+Stage 12A remains **PARTIAL** for runtime verification, not source discovery. Dependency-complete semantic TypeScript checks, Expo Doctor, Metro bundling, Android/iOS builds, physical-device session/push/accessibility QA and live API integration remain not run. See `docs/STAGE12B_MOBILE_INTEGRATION.md` for detailed status and commands.

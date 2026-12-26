@@ -207,6 +207,34 @@ class CampaignEvidenceSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class CampaignSummarySerializer(serializers.ModelSerializer):
+    creator_name = serializers.CharField(source="creator.display_name", read_only=True)
+    confirmed_amount_raised = serializers.SerializerMethodField()
+    confirmed_supporter_count = serializers.SerializerMethodField()
+    media = CampaignMediaSerializer(source="media_items", many=True, read_only=True)
+
+    class Meta:
+        model = Campaign
+        fields = (
+            "id", "creator", "creator_name", "organization", "title", "slug", "short_description",
+            "campaign_model", "category", "country", "location", "beneficiary_name",
+            "goal_amount", "currency", "deadline", "status", "created_at", "updated_at",
+            "confirmed_amount_raised", "confirmed_supporter_count", "media",
+        )
+        read_only_fields = fields
+
+    def get_confirmed_amount_raised(self, obj):
+        if not hasattr(obj, "_confirmed_gross") or not hasattr(obj, "_processed_refunds"):
+            return None
+        net_amount = max(Decimal("0.00"), obj._confirmed_gross - obj._processed_refunds)
+        return f"{net_amount:.2f}"
+
+    def get_confirmed_supporter_count(self, obj):
+        if not hasattr(obj, "_confirmed_supporter_total"):
+            return None
+        return max(0, int(obj._confirmed_supporter_total or 0))
+
+
 class CampaignSerializer(serializers.ModelSerializer):
     creator_name = serializers.CharField(source="creator.display_name", read_only=True)
     confirmed_amount_raised = serializers.SerializerMethodField()

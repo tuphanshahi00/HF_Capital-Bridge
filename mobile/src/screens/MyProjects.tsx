@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
-import { FlatList, Text, View } from "react-native";
+import { Alert, FlatList, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { get } from "../api";
+import { get, post } from "../api";
 import { Btn, Empty, Failed, Press, Rise, Skeleton } from "../components/ui";
 import { cap, nprShort } from "../format";
 import { C, R, T } from "../theme";
@@ -9,7 +9,7 @@ import { Campaign } from "../types";
 import { useLoad } from "../useLoad";
 
 const HINT: Record<string, string> = {
-  draft: "Private draft. Finish it on the website dashboard, then submit for review.",
+  draft: "Private draft. Only you can see it.",
   submitted: "Waiting for a reviewer.", in_review: "A reviewer is looking at it.",
   changes_requested: "The reviewer asked for changes. Open the website dashboard to see them.",
   rejected: "Not approved. See the reviewer's reason on the website dashboard.",
@@ -17,7 +17,12 @@ const HINT: Record<string, string> = {
 };
 
 export function MyProjects({ navigation }: { navigation: any }) {
-  const l = useLoad(async () => { const d = await get<Campaign[] | { results: Campaign[] }>("/campaigns/mine/"); return Array.isArray(d) ? d : d.results || []; }, [], "mine");
+  // This endpoint returns private creator data (including drafts); never persist it in AsyncStorage.
+  const l = useLoad(async () => { const d = await get<Campaign[] | { results: Campaign[] }>("/campaigns/mine/"); return Array.isArray(d) ? d : d.results || []; }, []);
+  const publish = async (slug: string) => {
+    try { await post(`/campaigns/${slug}/submit/`, { confirm_accuracy: true }); l.reload(); }
+    catch (e) { Alert.alert("Couldn't publish", e instanceof Error ? e.message : "Try again."); }
+  };
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.canvas }}>
       <View style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -38,6 +43,7 @@ export function MyProjects({ navigation }: { navigation: any }) {
                   </View>
                   <Text style={T.small}>{cap(item.category)} · Goal {nprShort(Number(item.goal_amount) || 0)}</Text>
                   {HINT[item.status] && <Text style={T.body}>{HINT[item.status]}</Text>}
+                  {item.status === "draft" && <Btn title="Publish" onPress={() => Alert.alert("Publish this project?", "Everyone will be able to see it.", [{ text: "Cancel", style: "cancel" }, { text: "Publish", onPress: () => void publish(item.slug) }])} />}
                 </Press>
               </Rise>
             )} />}

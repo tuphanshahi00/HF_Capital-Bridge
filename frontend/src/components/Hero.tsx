@@ -1,4 +1,4 @@
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowRight, Gift, MapPin, Search, ShieldCheck } from "lucide-react";
 import { useRef, useState } from "react";
 import { useLang, type Lang } from "../lib/lang";
@@ -21,8 +21,9 @@ export function Hero() {
   const calm = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const copyY = useTransform(scrollYProgress, [0, 1], [0, calm ? 0 : -70]);
-  const copyO = useTransform(scrollYProgress, [0, 0.85], [1, calm ? 1 : 0.15]);
+  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.4 }); // eases out mouse-wheel steps
+  const copyY = useTransform(smooth, [0, 1], [0, calm ? 0 : -70]);
+  const copyO = useTransform(smooth, [0, 0.85], [1, calm ? 1 : 0.15]);
   const up = (d: number) => ({ initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay: d, ease: EASE } });
   const chips = lang === "ne"
     ? [[ShieldCheck, "पहिले समीक्षा", "c1"], [Gift, "रिवार्ड र प्रि-अर्डर", "c2"], [MapPin, "नेपालभरि", "c3"]] as const

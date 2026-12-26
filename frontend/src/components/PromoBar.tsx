@@ -6,8 +6,8 @@ import { Link, useRoute } from "../lib/router";
 import { useSession } from "../lib/session";
 
 const MSGS = [
-  { icon: Sparkles, text: "Starting a project is free. You go live only after a reviewer approves it.", cta: "Start a project", to: "/register" },
-  { icon: ShieldCheck, text: "Every project is reviewed before it is listed.", cta: "See how we review", to: "/trust" },
+  { icon: Sparkles, text: "Starting a project is free. Publish when you are ready.", cta: "Start a project", to: "/register" },
+  { icon: ShieldCheck, text: "Payments stay off on newly published projects.", cta: "Trust and safety", to: "/trust" },
   { icon: Gift, text: "Follow a project you like and get its updates as it builds.", cta: "Browse projects", to: "/discover" },
 ];
 const KEY = "cb:promo-hidden";

@@ -33,10 +33,10 @@ export default function CreatorPanel({ tab, sub }: { tab?: string; sub?: string 
   useEffect(() => { if (!loading && !user) navigate("/login?next=/creator"); }, [loading, user]);
   const emailVerified = !!user?.email_verified;
   const projects = useLoad(async () => user ? rows(await get<ListResult<Campaign>>("/campaigns/mine/")) : [], [user?.id]);
-  const verification = useLoad(async () => emailVerified ? get<VerificationCase[]>("/auth/me/verification-cases/") : [], [user?.id, emailVerified]);
-  const updates = useLoad(async () => emailVerified ? get<{ results?: CreatorUpdate[] }>("/campaigns/updates/mine/") : { results: [] }, [user?.id, emailVerified]);
-  const orders = useLoad(async () => emailVerified ? get<{ results?: CreatorOrder[] }>("/fulfilment/creator/orders/") : { results: [] }, [user?.id, emailVerified]);
-  const notifications = useLoad(async () => emailVerified ? get<{ results?: CreatorNote[] }>("/community/notifications/") : { results: [] }, [user?.id, emailVerified]);
+  const verification = useLoad(async () => (current === "verification" && emailVerified) ? get<VerificationCase[]>("/auth/me/verification-cases/") : [], [user?.id, emailVerified, current], "creator:verification");
+  const updates = useLoad(async () => (current === "updates" && emailVerified) ? get<{ results?: CreatorUpdate[] }>("/campaigns/updates/mine/") : { results: [] }, [user?.id, emailVerified, current], "creator:updates");
+  const orders = useLoad(async () => (current === "orders" && emailVerified) ? get<{ results?: CreatorOrder[] }>("/fulfilment/creator/orders/") : { results: [] }, [user?.id, emailVerified, current], "creator:orders");
+  const notifications = useLoad(async () => (current === "notifications" && emailVerified) ? get<{ results?: CreatorNote[] }>("/community/notifications/") : { results: [] }, [user?.id, emailVerified, current], "creator:notifications");
 
   if (loading || !user) return <main className="app-boot"><span className="spin" /></main>;
   const projectRows = projects.data || [];

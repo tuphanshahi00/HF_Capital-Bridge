@@ -12,5 +12,6 @@ urlpatterns = [
     path("api/v1/community/", include("apps.community.urls")),
     path("api/v1/fulfilment/", include("apps.fulfilment.urls")),
     path("api/v1/admin/", include("apps.adminops.urls")),
+    path("api/v1/messages/", include("apps.messaging.urls")),
     path("api/v1/cms/", include("apps.cms.urls")),
 ]

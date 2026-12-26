@@ -168,11 +168,9 @@ export function AppShell({ area, title, nav, current, base, subtitle, heading, m
               </div>
             </header>
             <main className="app-main min-w-0 flex-1" id="app-main" tabIndex={-1}>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={current} className="app-page" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.14, ease: EASE }}>
-                  {children}
-                </motion.div>
-              </AnimatePresence>
+              <motion.div key={current} className="app-page" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: EASE }}>
+                {children}
+              </motion.div>
             </main>
           </div>
         </div>

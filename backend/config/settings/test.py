@@ -35,3 +35,7 @@ REST_FRAMEWORK = {
         "organization_invite": "1000/min",
     },
 }
+
+ADMIN_CACHE_SECONDS = 0  # tests expect live counts
+
+CAMPAIGN_INSTANT_PUBLISH = False  # instant publishing has its own tests

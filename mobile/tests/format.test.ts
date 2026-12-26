@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { daysLeft, nprShort, progressOf } from "../src/format";
+import { coverOf, daysLeft, formatMoneyShort, nprShort, progressOf } from "../src/format.ts";
 import type { Campaign } from "../src/types";
 
 test("nprShort uses lakh/crore style", () => {
@@ -19,4 +19,23 @@ test("daysLeft", () => {
   assert.equal(daysLeft(null), null);
   assert.equal(daysLeft(new Date(Date.now() - 3 * 86400000).toISOString()), "Ended");
   assert.match(daysLeft(new Date(Date.now() + 5 * 86400000).toISOString()) || "", /days? left/);
+});
+
+
+test("formatMoneyShort preserves the campaign currency", () => {
+  assert.equal(formatMoneyShort(250000, "NPR"), "NPR 2.5 L");
+  assert.equal(formatMoneyShort(2500, "USD"), "USD 2.5k");
+});
+
+test("progressOf treats malformed amounts as unavailable rather than fabricated zero progress", () => {
+  const base = { goal_amount: "1000", confirmed_amount_raised: "not-a-number" } as Campaign;
+  assert.equal(progressOf(base).raised, null);
+  assert.equal(progressOf(base).pct, 0);
+});
+
+test("coverOf prefers public image media and never treats a video as a still image", () => {
+  const videoOnly = { media: [{ id: "v", kind: "video", file_url: "/video.mp4", alt_text: "" }] } as Campaign;
+  const galleryOnly = { media: [{ id: "g", kind: "gallery", file_url: "/gallery.jpg", alt_text: "Gallery" }] } as Campaign;
+  assert.equal(coverOf(videoOnly), undefined);
+  assert.equal(coverOf(galleryOnly)?.id, "g");
 });

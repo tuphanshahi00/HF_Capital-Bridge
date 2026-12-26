@@ -8,6 +8,7 @@ urlpatterns = [
     path("users/<uuid:user_id>/status/", views.AdminUserStatusView.as_view(), name="admin-user-status"),
     path("creators/", views.AdminCreatorListView.as_view(), name="admin-creators"),
     path("campaigns/", views.AdminCampaignListView.as_view(), name="admin-campaigns"),
+    path("campaigns/<uuid:campaign_id>/hide/", views.AdminCampaignHideView.as_view(), name="admin-campaign-hide"),
     path("organizations/", views.AdminOrganizationListView.as_view(), name="admin-organizations"),
     path("identity-verification-cases/", views.AdminIdentityVerificationCasesView.as_view(), name="admin-identity-verification-cases"),
     path("identity-verification-cases/<uuid:case_id>/review/", views.AdminIdentityVerificationReviewView.as_view(), name="admin-identity-verification-review"),

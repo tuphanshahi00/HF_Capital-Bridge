@@ -126,3 +126,12 @@ Additional regression commands are recorded in `docs/IMPLEMENTATION_VERIFICATION
 ## 9. Next gate
 
 Recover and inspect the original mobile project, or explicitly authorize creation of a new React Native/Expo application. Once the mobile source is present, integrate these tokens through that app's actual architecture, implement the rendered primitives, and add native component/visual/accessibility tests before starting Stage 12C screen work.
+
+
+## 10. Recovered-app continuation — 26 December 2026
+
+The original app source has now been recovered from the separately supplied older archive and integrated into `mobile/`. The Stage 12B token system is connected through `mobile/src/theme.ts`, which imports `shared/design-system/tokens.ts`. A Metro monorepo watch-folder config enables the cross-folder token import. The native app icon, adaptive icons and horizontal logo now use assets from the latest project.
+
+Native primitives have been implemented in `mobile/src/components/ui.tsx` and `mobile/src/components/design-system.tsx`. The implementation includes accessible controls, 48 dp tap targets, 52 dp form fields, reduced-motion-aware animation, semantic statuses, sheets, headers, cards and loading/empty/error/offline feedback. The session refresh logic retains an in-memory session through transient connectivity/server failures, and the mobile data hook ignores out-of-order responses.
+
+Verification and limitations are recorded in `docs/STAGE12B_MOBILE_INTEGRATION.md`. Dependency-complete typecheck, Expo Doctor, Android/iOS builds, session-cookie persistence, push delivery and device accessibility remain **NOT RUN/BLOCKED**; the source recovery and Node-based design/API contract tests do not prove device behavior.

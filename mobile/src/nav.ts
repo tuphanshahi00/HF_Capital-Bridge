@@ -4,6 +4,7 @@ export type RootStack = {
   Auth: { mode?: "login" | "register"; reason?: string };
   Verify: { email: string };
   Forgot: undefined;
+  AccountSettings: undefined;
   NewProject: undefined;
   MyProjects: undefined;
 };

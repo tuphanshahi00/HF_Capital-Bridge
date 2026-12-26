@@ -67,27 +67,7 @@ For Neon connection and migration safety, read `docs/NEON_SETUP.md`. Never run m
 
 ## Deploying the web app and Django API on Vercel
 
-This repository is a monorepo. For a single Vercel project serving the React SPA and Django API:
-
-1. Set **Root Directory** to the repository root (`.`), not `backend` or `frontend`.
-2. Keep the build output directory as `frontend/dist`. The root `vercel.json` build command explicitly runs `npm --prefix frontend ci` before the frontend build, so the TypeScript compiler and Vite are installed from the frontend lockfile.
-3. Vercel detects the Django application from `backend/manage.py` and `backend/requirements.txt`; `backend/.python-version` pins Python 3.12.
-4. Set the following server-side Environment Variables in Vercel for Production (and separately for Preview if needed):
-   - `DJANGO_ENV=production`
-   - `DJANGO_SETTINGS_MODULE=config.settings.production`
-   - `SECRET_KEY` (a newly generated, unique secret)
-   - `ALLOWED_HOSTS` (comma-separated exact hostnames, including the deployed Vercel hostname and custom domain)
-   - `DATABASE_URL` (Neon pooled/runtime URL)
-   - `REDIS_URL` (production Redis URL; required by the production cache configuration)
-   - `SECURE_SSL_REDIRECT=true` and `SECURE_HSTS_SECONDS=31536000` only after the domain is serving HTTPS
-   - `CSRF_TRUSTED_ORIGINS` and `CORS_ALLOWED_ORIGINS` (full `https://` origins for the browser frontend; use the same deployment origin when frontend and API share a domain)
-   - SMTP settings required by the account email flows
-5. Keep `KYC_PROVIDER_ENABLED=false`; payment charging, payout, escrow, and equity transactions remain disabled. Do not put secrets in `VITE_*` variables or frontend files.
-6. Run migrations as a deliberate one-off release operation using the direct Neon migration URL; do not run migrations on each serverless request.
-
-Vercel project settings can override repository configuration. If the build log still runs a different command, check **Settings → Build and Deployment** and ensure the Root Directory is the repository root. Do not set the Root Directory to `backend` for this combined SPA/API project.
-
-Vercel's Python runtime deploys the detected Django app as a serverless application. Local filesystem writes are not durable across instances; private uploads/evidence must use approved private object storage, not the function's temporary filesystem.
+Deploy the web frontend and Django backend as **two separate Vercel projects**. The backend project root is `backend/`; the frontend project root is `frontend/`. Follow [docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md) for build settings, environment variables, same-site authentication domains, health checks and migration operations. Do not configure the repository root as a combined SPA/Django project.
 
 ## Existing functionality and scope notes
 
@@ -95,3 +75,19 @@ Vercel's Python runtime deploys the detected Django app as a serverless applicat
 - Payment-provider charging is not enabled unless a real provider integration is deliberately configured and reviewed.
 - Do not expose `backend/private-media` through public static/media hosting. Keep private evidence protected by backend authorization.
 - Legal pages and production policies must be reviewed before launch; this README is not a launch-readiness certification.
+
+## Native mobile application
+
+The existing Expo/React Native app is in `mobile/` and shares the semantic design tokens from `shared/design-system/`. It is not a replacement for the web application or Django backend. The current native application includes first-install onboarding, authentication/account management, Home and discovery, campaign details, and contextual Creator/Backer workspaces under the five-destination Home / Explore / Projects / Updates / Profile navigation. See [docs/STAGE12F_WORKSPACE_NAVIGATION.md](docs/STAGE12F_WORKSPACE_NAVIGATION.md).
+
+From the repository root, use separate terminals for the backend and frontend as above. In another terminal:
+
+```powershell
+cd mobile
+npm ci
+npx expo start
+```
+
+Run Android locally with `npx expo run:android`, or create an EAS preview APK using `eas build --platform android --profile preview` after initializing EAS and configuring an HTTPS `EXPO_PUBLIC_API_URL` for the EAS `preview` environment. See [mobile/README.md](mobile/README.md) for Android/iOS run, build, authentication and notification requirements.
+
+For a downloadable Android APK, first configure the EAS `preview` environment with your HTTPS backend API URL (see [mobile/README.md](mobile/README.md)), then run `npm run mobile:apk` from the repository root. The `preview` EAS profile produces an internal APK. The root scripts `npm run mobile:start`, `npm run mobile:android`, `npm run mobile:ios`, `npm run mobile:test`, `npm run mobile:typecheck`, and `npm run mobile:apk` forward to the corresponding mobile scripts. Run `npm run test:stage12d` for authentication/account contracts, `npm run test:stage12e` for campaign discovery/detail API contracts, and `npm run test:stage12f` for role-aware workspace/navigation contracts.
