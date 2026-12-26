@@ -77,7 +77,7 @@ export function NewProject({ navigation }: { navigation: any }) {
       }
     } catch (e) {
       if (e instanceof ApiError && (e.body as Record<string, unknown> | undefined)?.submission_requirements) {
-        Alert.alert("Draft saved", "To submit for review, add your budget, milestones and beneficiary consent document on the website.");
+        Alert.alert("Draft saved", "To submit for review, open it in My projects and tap Finish and submit.");
         navigation.replace("MyProjects");
         return;
       }

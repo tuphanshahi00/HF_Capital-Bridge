@@ -136,6 +136,7 @@ export function Profile() {
                 <Item icon="edit-3" label="Edit profile" detail="Name, bio, location and website" onPress={() => { setName(user.display_name || ""); setBio(user.bio || ""); setLocation(user.location || ""); setWebsite(user.website || ""); setEdit(true); }} />
                 <Item icon="shield" label="Account & security" detail="Password and active sessions" onPress={() => nav.navigate("AccountSettings")} />
                 <Item icon="bell" label={nt.state === "granted" ? "Notifications are on" : nt.state === "denied" ? "Notifications are blocked" : "Turn on notifications"} detail={nt.state === "denied" ? "Open device settings to enable" : "Receive important project updates"} onPress={() => { if (nt.state === "granted") toast("Notifications are enabled.", "ok"); else if (nt.state === "denied") openSystemSettings(); else void nt.turnOn().then(() => toast("Notification permission updated.", "ok")); }} />
+                <Item icon="message-circle" label="Messages" detail="Chat with innovators and investors" onPress={() => nav.navigate("Chats")} />
                 <Item icon="folder" label="My projects" detail="Manage your drafts and submissions" onPress={() => nav.navigate("MyProjects")} />
                 <Item icon="plus-circle" label="Start a project" detail="Create a new project submission" onPress={() => (user.email_verified ? nav.navigate("NewProject") : Alert.alert("Verify your email first", "Projects can only be created by verified accounts."))} />
               </Rise>

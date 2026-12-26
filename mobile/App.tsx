@@ -13,6 +13,8 @@ import { RootStack, Tabs } from "./src/nav";
 import { AuthScreen, ForgotScreen, VerifyScreen } from "./src/screens/AuthScreen";
 import { AccountSettings } from "./src/screens/AccountSettings";
 import { CampaignScreen } from "./src/screens/CampaignScreen";
+import { ChatThread, Chats } from "./src/screens/Chat";
+import { FinishProject } from "./src/screens/FinishProject";
 import { Discover } from "./src/screens/Discover";
 import { Home } from "./src/screens/Home";
 import { Inbox } from "./src/screens/Inbox";
@@ -109,6 +111,9 @@ export default function App() {
                 <Stack.Screen name="Campaign" component={CampaignScreen as never} />
                 <Stack.Screen name="Auth" component={AuthScreen as never} options={{ presentation: "modal", animation: "slide_from_bottom" }} />
                 <Stack.Screen name="Verify" component={VerifyScreen as never} />
+                <Stack.Screen name="Chats" component={Chats as never} />
+                <Stack.Screen name="ChatThread" component={ChatThread as never} />
+                <Stack.Screen name="FinishProject" component={FinishProject as never} />
                 <Stack.Screen name="MyProjects" component={MyProjects as never} />
                 <Stack.Screen name="Forgot" component={ForgotScreen as never} options={{ presentation: "card", animation: "slide_from_right" }} />
                 <Stack.Screen name="AccountSettings" component={AccountSettings as never} options={{ presentation: "card", animation: "slide_from_right" }} />

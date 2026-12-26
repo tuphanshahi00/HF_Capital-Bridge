@@ -6,7 +6,7 @@ import { Link, useRoute } from "../lib/router";
 import { useSession } from "../lib/session";
 
 const MSGS = [
-  { icon: Sparkles, text: "Starting a project is free. Publish when you are ready.", cta: "Start a project", to: "/register" },
+  { icon: Sparkles, text: "Starting a project is free. Submit it for review when you are ready.", cta: "Start a project", to: "/register" },
   { icon: ShieldCheck, text: "Payments stay off on newly published projects.", cta: "Trust and safety", to: "/trust" },
   { icon: Gift, text: "Follow a project you like and get its updates as it builds.", cta: "Browse projects", to: "/discover" },
 ];

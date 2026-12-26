@@ -44,7 +44,7 @@ export function NewProject({ basePath = "/dashboard/ideas" }: { basePath?: strin
     return () => URL.revokeObjectURL(url);
   }, [cover]);
   const set = (k: string) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
-  const create = async (publish: boolean, attempt = 0): Promise<void> => {
+  const create = async (attempt = 0): Promise<void> => {
     setBusy(true); setErr({});
     const slug = `${slugify(f.title) || "project"}-${Math.random().toString(36).slice(2, 7)}`;
     try {
@@ -55,28 +55,20 @@ export function NewProject({ basePath = "/dashboard/ideas" }: { basePath?: strin
           form.append("file", cover); form.append("kind", "cover"); form.append("alt_text", f.title);
           await upload(`/campaigns/${c.slug}/media/`, form);
         }
-        if (publish) {
-          const result = await post<Campaign>(`/campaigns/${c.slug}/submit/`, { confirm_accuracy: true });
-          invalidateCampaignListCache();
-          const live = result.status === "published";
-          toast(live ? "Your project is live on the website." : "Submitted. Our team will review it within 24–48 hours.", "ok");
-          navigate(live ? `/campaign/${c.slug}` : `${basePath}/${c.slug}`);
-          return;
-        }
-        toast("Draft saved. Only you can see it.", "ok");
+        toast("Draft saved. Add the remaining details, then submit it for review.", "ok");
       } catch (e) {
         // The draft already exists, so finish it in the editor instead of creating a second one.
-        toast(`Saved as a draft, but not published: ${(e as Error).message}`, "err");
+        toast(`Saved as a draft, but the photo did not upload: ${(e as Error).message}`, "err");
       }
       navigate(`${basePath}/${c.slug}`);
     } catch (e) {
-      if (e instanceof ApiError && e.fields.slug && attempt < 2) return create(publish, attempt + 1);
+      if (e instanceof ApiError && e.fields.slug && attempt < 2) return create(attempt + 1);
       if (e instanceof ApiError) { setErr(e.fields); toast(e.message, "err"); } else toast((e as Error).message, "err");
     } finally { setBusy(false); }
   };
   return (
     <VerifiedOnly>
-      <form className="grid max-w-3xl gap-5" onSubmit={(e) => { e.preventDefault(); void create(true); }}>
+      <form className="grid max-w-3xl gap-5" onSubmit={(e) => { e.preventDefault(); void create(); }}>
         <Card className="grid gap-4">
           <CardHead title="The basics" hint="You can change everything later, while the project is a draft." />
           <Field label="Project title"><input className={inputCls} value={f.title} onChange={set("title")} maxLength={200} required placeholder="Clean water for our school" />{err.title && <small className="text-xs text-[var(--accent-danger)]">{err.title}</small>}</Field>
@@ -109,7 +101,7 @@ export function NewProject({ basePath = "/dashboard/ideas" }: { basePath?: strin
           <CardHead title="Your story" hint="Plain text. Blank lines make paragraphs. You can refine it later." />
           <textarea className={`${areaCls} min-h-[180px]`} value={f.story} onChange={set("story")} required placeholder="What are you doing, why does it matter, and how will the money be used?" />{err.story && <small className="text-xs text-[var(--accent-danger)]">{err.story}</small>}
         </Card>
-        <div className="flex flex-wrap items-center gap-3"><button className={primary} disabled={busy || !f.title || !f.goal_amount || !f.story || !f.short_description || !f.beneficiary_name}>{busy ? "Working…" : "Publish project"}</button><button type="button" className={ghost} disabled={busy || !f.title || !f.goal_amount || !f.story || !f.short_description || !f.beneficiary_name} onClick={() => void create(false)}>Save as draft</button><Link to={basePath} className={ghost}>Cancel</Link><small className="text-xs text-mute">Publishing shows your project on the website right away. Drafts stay private.</small></div>
+        <div className="flex flex-wrap items-center gap-3"><button className={primary} disabled={busy || !f.title || !f.goal_amount || !f.story || !f.short_description || !f.beneficiary_name}>{busy ? "Working…" : "Save and continue"}</button><Link to={basePath} className={ghost}>Cancel</Link><small className="text-xs text-mute">Nothing is public yet. Next, add your plan and documents and submit for review. Our team approves it before it appears on the website.</small></div>
       </form>
     </VerifiedOnly>
   );

@@ -6,6 +6,7 @@ import { Alert, Share, StyleSheet, Text, View } from "react-native";
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { del, get, mediaUrl, post } from "../api";
+import { MessageButton } from "./Chat";
 import { Comments } from "../components/Comments";
 import { Bar, Btn, Failed, Notice, Press, Rise, Skeleton } from "../components/ui";
 import { StatusBadge } from "../components/design-system";
@@ -217,6 +218,7 @@ export function CampaignScreen({ route, navigation }: { route: { params: { slug:
                   {updates.error && !updates.data ? <Press onPress={updates.reload} label="Retry project updates" style={styles.retryButton}><Text style={styles.retryText}>Try updates again</Text><Feather name="refresh-cw" size={14} color={C.blueDeep} /></Press> : null}
                 </Section>
 
+                <MessageButton campaignId={item.id} title={item.title} />
                 <Comments slug={item.slug} />
                 {!user ? <Notice>You're exploring as a guest. Sign in to follow this project or join the discussion.</Notice> : null}
               </>

@@ -1,4 +1,8 @@
 export type RootStack = {
+  Chats: undefined;
+  ChatThread: { id: string; name: string; project: string };
+  FinishProject: { slug: string };
+
   Main: undefined;
   Campaign: { slug: string; title?: string };
   Auth: { mode?: "login" | "register"; reason?: string };

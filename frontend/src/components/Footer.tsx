@@ -22,7 +22,7 @@ export function Footer() {
     <footer className="ft">
       <div className="container">
         <Reveal className="ft-cta">
-          <div><h2>Have a project Nepal should see?</h2><p>It's free to start. Publish when you're ready.</p></div>
+          <div><h2>Have a project Nepal should see?</h2><p>It's free to start. Every project is reviewed before it goes live.</p></div>
           <Link to={user ? "/creator/new" : "/register"} className="btn btn-lg btn-light shine">Start a project <ArrowRight size={16} /></Link>
         </Reveal>
       </div>

@@ -1172,3 +1172,17 @@ class ApprovalPublishesTests(IsolatedCampaignMediaStorageMixin, APITestCase):
         response = self.client.post("/api/v1/campaigns/clinic/review/", {"decision": "approved"}, format="json")
         self.assertEqual((response.status_code, response.data["status"]), (200, "published"))
         self.assertEqual(Notification.objects.filter(recipient=creator).count(), 1)
+
+
+class RequireReviewCommandTests(APITestCase):
+    def test_lists_by_default_and_unpublishes_with_all(self):
+        from django.core.management import call_command
+        creator = User.objects.create_user(email="r@example.test", password="Very-Strong-Test-Password-123!", display_name="R")
+        campaign = Campaign.objects.create(creator=creator, title="Old", slug="old", short_description="s", story="st",
+                                           category="health", beneficiary_name="W", goal_amount=100, status=Campaign.Status.PUBLISHED)
+        call_command("require_review", stdout=__import__("io").StringIO())
+        campaign.refresh_from_db()
+        self.assertEqual(campaign.status, Campaign.Status.PUBLISHED)
+        call_command("require_review", all=True, stdout=__import__("io").StringIO())
+        campaign.refresh_from_db()
+        self.assertEqual(campaign.status, Campaign.Status.CHANGES_REQUESTED)
