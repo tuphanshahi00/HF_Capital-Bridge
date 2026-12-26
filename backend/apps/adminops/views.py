@@ -820,5 +820,9 @@ class AdminIdentityVerificationReviewView(APIView):
         case.status = IdentityVerificationCase.Status.VERIFIED
         case.review_reason = reason
         case.save(update_fields=("status", "review_reason", "updated_at"))
+        if case.applicant_type == IdentityVerificationCase.ApplicantType.CREATOR:
+            from apps.campaigns.views import publish_if_ready
+            for campaign in Campaign.objects.select_for_update(of=("self",)).filter(creator=case.user, status=Campaign.Status.APPROVED):
+                publish_if_ready(campaign)
         record_admin_audit(actor=request.user, action="identity_verification.finalized", target_type="identity_verification_case", target_id=str(case.pk), reason=reason, metadata={"applicant_type": case.applicant_type, "decision": "verified"})
         return Response({"id": str(case.pk), "status": case.status})

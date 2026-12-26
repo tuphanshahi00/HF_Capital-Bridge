@@ -38,4 +38,5 @@ REST_FRAMEWORK = {
 
 ADMIN_CACHE_SECONDS = 0  # tests expect live counts
 
+CAMPAIGN_REQUIRE_CREATOR_KYC = True
 CAMPAIGN_INSTANT_PUBLISH = False  # instant publishing has its own tests

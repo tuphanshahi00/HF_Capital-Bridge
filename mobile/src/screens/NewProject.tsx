@@ -63,7 +63,7 @@ export function NewProject({ navigation }: { navigation: any }) {
         setProgress(null);
       }
       if (!publish) {
-        Alert.alert("Draft saved", "Only you can see it. Publish it any time from My projects.");
+        Alert.alert("Draft saved", "Only you can see it. Submit it for review when it is ready.");
         navigation.replace("MyProjects");
         return;
       }
@@ -76,6 +76,11 @@ export function NewProject({ navigation }: { navigation: any }) {
         navigation.replace("MyProjects");
       }
     } catch (e) {
+      if (e instanceof ApiError && (e.body as Record<string, unknown> | undefined)?.submission_requirements) {
+        Alert.alert("Draft saved", "To submit for review, add your budget, milestones and beneficiary consent document on the website.");
+        navigation.replace("MyProjects");
+        return;
+      }
       const message = e instanceof Error ? e.message : "Couldn't save the project.";
       setErr(draft.current ? `${message} Your draft is saved; tap again to retry.` : message);
     } finally { setBusy(false); setProgress(null); }
@@ -113,12 +118,12 @@ export function NewProject({ navigation }: { navigation: any }) {
                 {photo ? <Image source={{ uri: photo.uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <><Feather name="image" size={32} color={C.forest} /><Text style={T.h3}>Choose from gallery</Text></>}
               </Press>
               {progress !== null && <View style={{ gap: 6 }} accessibilityLiveRegion="polite"><Text style={T.small}>{progress < 100 ? `Uploading photo ${progress}%` : "Saving photo…"}</Text><Bar pct={progress} /></View>}
-              <Notice>Publishing shows your project to everyone. Payments stay off.</Notice>
+              <Notice>Our team reviews every project (usually 24–48 hours) before it is published.</Notice>
             </>}
           </Rise>
           <View style={{ flexDirection: "row", gap: 10 }}>
             {step > 0 && !draft.current && <View style={{ flex: 1 }}><Btn title="Back" kind="ghost" onPress={() => setStep(step - 1)} /></View>}
-            <View style={{ flex: 2 }}>{step < STEPS.length - 1 ? <Btn title="Continue" disabled={!valid} onPress={() => setStep(step + 1)} /> : <Btn title="Publish project" loading={busy} onPress={() => save(true)} />}</View>
+            <View style={{ flex: 2 }}>{step < STEPS.length - 1 ? <Btn title="Continue" disabled={!valid} onPress={() => setStep(step + 1)} /> : <Btn title="Submit for review" loading={busy} onPress={() => save(true)} />}</View>
           </View>
           {step === STEPS.length - 1 && <Btn title="Save as draft" kind="ghost" disabled={busy} onPress={() => save(false)} />}
         </ScrollView>

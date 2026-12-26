@@ -21,7 +21,7 @@ from .models import (
     CampaignTeamMembership,
     CampaignUpdate,
 )
-from .permissions import can_view_campaign_draft
+from .permissions import can_view_campaign_draft, can_review_campaign
 from .uploads import inspect_campaign_upload
 
 
@@ -157,7 +157,8 @@ class CampaignMediaSerializer(serializers.ModelSerializer):
 
     def get_file_url(self, obj):
         request = self.context.get("request")
-        if not obj.is_public and not can_view_campaign_draft(getattr(request, "user", None), obj.campaign):
+        user = getattr(request, "user", None)
+        if not obj.is_public and not (can_view_campaign_draft(user, obj.campaign) or can_review_campaign(user, obj.campaign)):
             return None
         path = reverse("campaign-media-file", kwargs={"slug": obj.campaign.slug, "media_id": obj.pk}, request=request)
         return path

@@ -226,6 +226,39 @@ def publish_campaign(campaign):
     campaign.faqs.update(is_public=True)
 
 
+def _creator_kyc_ok(campaign):
+    if not settings.CAMPAIGN_REQUIRE_CREATOR_KYC:
+        return True
+    from apps.accounts.models import IdentityVerificationCase
+    return IdentityVerificationCase.objects.filter(
+        user=campaign.creator,
+        applicant_type=IdentityVerificationCase.ApplicantType.CREATOR,
+        status=IdentityVerificationCase.Status.VERIFIED,
+    ).exists()
+
+
+def publish_if_ready(campaign):
+    """Publish an admin-approved project as soon as nothing else is blocking it."""
+    if (campaign.status == Campaign.Status.APPROVED and _creator_kyc_ok(campaign)
+            and campaign.media_items.filter(kind=CampaignMedia.Kind.COVER).exists()):
+        publish_campaign(campaign)
+
+
+def _notify_review_decision(campaign, event):
+    from apps.community.models import Notification
+    from apps.community.services import notify_user
+
+    if campaign.status == Campaign.Status.PUBLISHED:
+        title, message = "Your project is live", f"{campaign.title} was approved and published."
+    elif campaign.status == Campaign.Status.APPROVED:
+        title, message = "Your project was approved", f"{campaign.title} is approved and waiting to be published."
+    else:
+        title = "Changes requested" if campaign.status == Campaign.Status.CHANGES_REQUESTED else "Your project was not approved"
+        message = f"{campaign.title}: {campaign.review_note}"
+    notify_user(recipient=campaign.creator, kind=Notification.Kind.SYSTEM, title=title, message=message[:500],
+                target_path=f"/creator/projects/{campaign.slug}", dedupe_key=f"campaign-review:{event.pk}")
+
+
 def _reset_public_campaign_for_review(campaign):
     if _stays_live_on_edit(campaign):
         if campaign.campaign_verification_status == Campaign.VerificationStatus.VERIFIED:
@@ -362,7 +395,7 @@ class CampaignStudioView(APIView):
 
     def _payload(self, campaign, request):
         data = CampaignStudioSerializer(campaign, context={"request": request}).data
-        return {**data, "instant_publish": settings.CAMPAIGN_INSTANT_PUBLISH}
+        return {**data, "instant_publish": settings.CAMPAIGN_INSTANT_PUBLISH, "review_note": campaign.review_note}
 
     def patch(self, request, slug):
         with transaction.atomic():
@@ -557,7 +590,9 @@ class CampaignMediaFileView(APIView):
         campaign = get_object_or_404(Campaign, slug=slug)
         media = get_object_or_404(CampaignMedia, campaign=campaign, pk=media_id)
         is_public = campaign.status in PUBLIC_CAMPAIGN_STATUSES and media.is_public
-        can_manage = request.user.is_authenticated and can_view_campaign_draft(request.user, campaign)
+        can_manage = request.user.is_authenticated and (
+            can_view_campaign_draft(request.user, campaign) or can_review_campaign(request.user, campaign)
+        )
         if not (is_public or can_manage):
             raise PermissionDenied("This campaign media file is not publicly available.")
         if not media.file or not media.file.storage.exists(media.file.name):
@@ -786,7 +821,9 @@ class CampaignReviewDecisionView(APIView):
                 campaign.status = Campaign.Status.CHANGES_REQUESTED
                 campaign.campaign_verification_status = Campaign.VerificationStatus.CHANGES_REQUESTED
             campaign.save()
-            CampaignReviewEvent.objects.create(campaign=campaign, reviewer=request.user, decision=decision, note=campaign.review_note)
+            event = CampaignReviewEvent.objects.create(campaign=campaign, reviewer=request.user, decision=decision, note=campaign.review_note)
+            publish_if_ready(campaign)
+            _notify_review_decision(campaign, event)
         return Response(CampaignSerializer(campaign, context={"request": request}).data)
 
 
@@ -800,13 +837,7 @@ class CampaignPublishView(APIView):
                 raise PermissionDenied()
             if campaign.status != Campaign.Status.APPROVED:
                 raise ValidationError("Only an approved campaign can be published.")
-            from apps.accounts.models import IdentityVerificationCase
-            creator_verification = IdentityVerificationCase.objects.filter(
-                user=campaign.creator,
-                applicant_type=IdentityVerificationCase.ApplicantType.CREATOR,
-                status=IdentityVerificationCase.Status.VERIFIED,
-            ).exists()
-            if not creator_verification:
+            if not _creator_kyc_ok(campaign):
                 raise ValidationError({
                     "creator_verification": "Creator identity verification must be finalized before this project can be published."
                 })

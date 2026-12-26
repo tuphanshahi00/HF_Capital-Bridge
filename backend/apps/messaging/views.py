@@ -36,6 +36,7 @@ class ConversationsView(APIView):
             "id": str(c.id), "campaign_title": c.campaign.title,
             "other_name": safe_name(c.campaign.creator if c.investor_id == request.user.pk else c.investor),
             "last": c.last or "", "unread": c.unread,
+            "campaign_slug": c.campaign.slug, "updated_at": c.updated_at,
         } for c in qs]})
 
     def post(self, request):
@@ -59,7 +60,7 @@ class MessagesView(APIView):
         convo = get_object_or_404(mine(request.user), pk=pk)
         convo.messages.filter(read_at__isnull=True).exclude(sender=request.user).update(read_at=timezone.now())
         rows = list(convo.messages.order_by("-id")[:200])[::-1]
-        return Response({"results": [{"id": m.id, "body": m.body, "mine": m.sender_id == request.user.pk, "created_at": m.created_at} for m in rows]})
+        return Response({"results": [{"id": m.id, "body": m.body, "mine": m.sender_id == request.user.pk, "created_at": m.created_at, "read": m.read_at is not None} for m in rows]})
 
     def post(self, request, pk):
         convo = get_object_or_404(mine(request.user), pk=pk)

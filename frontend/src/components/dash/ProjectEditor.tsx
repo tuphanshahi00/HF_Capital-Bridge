@@ -59,7 +59,7 @@ export function NewProject({ basePath = "/dashboard/ideas" }: { basePath?: strin
           const result = await post<Campaign>(`/campaigns/${c.slug}/submit/`, { confirm_accuracy: true });
           invalidateCampaignListCache();
           const live = result.status === "published";
-          toast(live ? "Your project is live on the website." : "Submitted for review.", "ok");
+          toast(live ? "Your project is live on the website." : "Submitted. Our team will review it within 24–48 hours.", "ok");
           navigate(live ? `/campaign/${c.slug}` : `${basePath}/${c.slug}`);
           return;
         }
@@ -299,7 +299,7 @@ export function ProjectEditor({ slug, basePath = "/dashboard/ideas", onTitle }: 
         <span className="text-sm text-mute tabular-nums">{done} of {checks.length} complete</span>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--accent-mint-soft)]" role="progressbar" aria-label="Readiness" aria-valuemin={0} aria-valuemax={checks.length} aria-valuenow={done}><motion.div className="h-full rounded-full bg-forest" initial={false} animate={{ width: `${(done / checks.length) * 100}%` }} transition={{ duration: 0.5, ease: EASE }} /></div>
         {PUBLIC.includes(data.status) && <Link to={`/campaign/${data.slug}`} className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-forest"><Eye size={14} /> View public page</Link>}
-        {data.status === "approved" && <div className="w-full rounded-2xl border border-line bg-[var(--accent-mint-soft)] p-4"><b className="block text-sm text-ink">Your project has been approved.</b><p className="mb-3 mt-1 text-sm text-mute">Publishing requires finalized creator identity verification and a cover image. Payment collection remains disabled.</p><button type="button" className={primary} disabled={publishing} onClick={publishProject}>{publishing ? "Publishing…" : "Publish project"}</button></div>}
+        {data.status === "approved" && <div className="w-full rounded-2xl border border-line bg-[var(--accent-mint-soft)] p-4"><b className="block text-sm text-ink">Your project has been approved.</b><p className="mb-3 mt-1 text-sm text-mute">It can be published once any remaining verification is complete. Payment collection remains disabled.</p><button type="button" className={primary} disabled={publishing} onClick={publishProject}>{publishing ? "Publishing…" : "Publish project"}</button></div>}
       </div>
       <nav className="flex gap-1 overflow-x-auto rounded-full border border-line bg-white p-1" aria-label="Project steps">
         {steps.map((s) => { const [name, Icon] = STEP_META[s], on = step === s; return (
@@ -308,7 +308,8 @@ export function ProjectEditor({ slug, basePath = "/dashboard/ideas", onTitle }: 
             <Icon size={15} className="relative z-10" /><span className="relative z-10">{steps.indexOf(s) + 1}. {name}</span>
           </button>); })}
       </nav>
-      {locked && <div className="rounded-2xl border border-line bg-[var(--accent-amber-soft)] px-4 py-3 text-sm text-ink">This project is {data.status.replace(/_/g, " ")}, so editing is locked until the review finishes. You can still post updates.</div>}
+      {data.status !== "published" && (data as { review_note?: string }).review_note && <div className="notice"><b>Reviewer note:</b> {(data as { review_note?: string }).review_note}</div>}
+      {locked && <div className="rounded-2xl border border-line bg-[var(--accent-amber-soft)] px-4 py-3 text-sm text-ink">This project is {data.status.replace(/_/g, " ")}, so editing is locked. Reviews usually take 24–48 hours. You can still post updates.</div>}
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={step} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22, ease: EASE }}>
           <Card className="grid max-w-4xl gap-4">
@@ -394,7 +395,7 @@ export function ProjectEditor({ slug, basePath = "/dashboard/ideas", onTitle }: 
               ))}
             </>)}
             {step === "submit" && (<>
-              <CardHead title={live ? "Your project is live" : instant ? "Ready to publish?" : "Ready for review?"} hint={live ? "Changes you save appear on the website." : instant ? "Only the basics and story are required. The other items make your page stronger." : "A reviewer checks this project before it is listed."} />
+              <CardHead title={live ? "Your project is live" : instant ? "Ready to publish?" : "Ready for review?"} hint={live ? "Changes you save appear on the website." : instant ? "Only the basics and story are required. The other items make your page stronger." : "Our team checks that your idea is genuine before it is published, usually within 24–48 hours."} />
               <ul className="m-0 grid list-none gap-2 p-0">{checks.map(([l, ok]) => <li key={l} className={`flex items-center gap-2.5 text-sm ${ok ? "text-ink" : "text-mute"}`}><span className={`grid h-5 w-5 place-items-center rounded-full ${ok ? "bg-forest text-white" : "border border-line"}`}>{ok && <Check size={12} />}</span>{l}</li>)}</ul>
               {Object.keys(missing).length > 0 && <div className="rounded-2xl bg-[var(--accent-danger-soft)] p-4 text-sm text-[var(--accent-danger)]">{Object.entries(missing).map(([k, v]) => <p key={k} className="m-0"><b>{k.replace(/_/g, " ")}:</b> {v}</p>)}</div>}
               <label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} disabled={locked} /> I confirm the information is accurate.</label>

@@ -329,5 +329,7 @@ LOGGING = {
 PUSH_ENABLED = env_bool("PUSH_ENABLED", default=True)
 
 # When on, "Publish" lists a project immediately (payments stay disabled; staff can hide it).
-# Set CAMPAIGN_INSTANT_PUBLISH=False to require the review and identity-verification workflow.
-CAMPAIGN_INSTANT_PUBLISH = os.getenv("CAMPAIGN_INSTANT_PUBLISH", "True").strip().lower() in ("1", "true", "yes", "on")
+# Projects go to the admin review queue and are published when an admin approves them.
+CAMPAIGN_INSTANT_PUBLISH = os.getenv("CAMPAIGN_INSTANT_PUBLISH", "False").strip().lower() in ("1", "true", "yes", "on")
+# Turn on once an identity-verification provider is available to creators.
+CAMPAIGN_REQUIRE_CREATOR_KYC = os.getenv("CAMPAIGN_REQUIRE_CREATOR_KYC", "False").strip().lower() in ("1", "true", "yes", "on")

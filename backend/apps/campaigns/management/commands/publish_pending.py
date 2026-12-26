@@ -14,6 +14,10 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        from django.conf import settings
+        from django.core.management.base import CommandError
+        if not settings.CAMPAIGN_INSTANT_PUBLISH and not options["list"]:
+            raise CommandError("Admin review is on: approve projects in the admin panel instead.")
         stuck = Campaign.objects.select_for_update(of=("self",)).filter(status__in=(
             Campaign.Status.SUBMITTED, Campaign.Status.UNDER_REVIEW, Campaign.Status.APPROVED))
         for campaign in stuck:

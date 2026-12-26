@@ -1151,3 +1151,24 @@ class InstantPublishTests(IsolatedCampaignMediaStorageMixin, APITestCase):
         Campaign.objects.filter(slug="village-clinic").update(status=Campaign.Status.REJECTED)
         self.assertEqual(self.publish().status_code, 400)
         self.assertEqual(self.listed(), [])
+
+
+@override_settings(CAMPAIGN_REQUIRE_CREATOR_KYC=False)
+class ApprovalPublishesTests(IsolatedCampaignMediaStorageMixin, APITestCase):
+    def test_admin_approval_publishes_and_notifies(self):
+        from apps.community.models import Notification
+        creator = User.objects.create_user(email="c@example.test", password="Very-Strong-Test-Password-123!", display_name="C")
+        admin = User.objects.create_superuser(email="a@example.test", password="Very-Strong-Test-Password-123!", display_name="A")
+        admin.email_verified_at = timezone.now()
+        admin.save(update_fields=["email_verified_at"])
+        campaign = Campaign.objects.create(
+            creator=creator, title="Clinic", slug="clinic", short_description="s", story="st", category="health",
+            beneficiary_name="Ward", goal_amount=100, status=Campaign.Status.SUBMITTED, submitted_at=timezone.now(),
+            beneficiary_verification_status=Campaign.VerificationStatus.VERIFIED,
+        )
+        CampaignMedia.objects.create(campaign=campaign, kind=CampaignMedia.Kind.COVER, file="x.png", original_filename="x.png",
+                                     mime_type="image/png", file_size=1, sha256="0" * 64, uploaded_by=creator)
+        self.client.force_login(admin)
+        response = self.client.post("/api/v1/campaigns/clinic/review/", {"decision": "approved"}, format="json")
+        self.assertEqual((response.status_code, response.data["status"]), (200, "published"))
+        self.assertEqual(Notification.objects.filter(recipient=creator).count(), 1)
